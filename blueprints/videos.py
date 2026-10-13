@@ -224,6 +224,28 @@ def delete_video(video_id):
     return jsonify({"status": "deleted"})
 
 
+@videos_bp.route("/api/videos/batch-delete", methods=["POST"])
+def batch_delete_videos():
+    """Batch delete multiple video bookmarks."""
+    data = request.get_json() or {}
+    video_ids = data.get("video_ids", [])
+    if not video_ids or not isinstance(video_ids, list):
+        return jsonify({"error": "No video IDs provided"}), 400
+
+    clean_ids = [int(vid) for vid in video_ids if str(vid).isdigit()]
+    if not clean_ids:
+        return jsonify({"error": "Invalid video IDs"}), 400
+
+    def _write():
+        conn = get_db()
+        placeholders = ",".join(["?"] * len(clean_ids))
+        conn.execute(f"DELETE FROM video_bookmarks WHERE id IN ({placeholders})", clean_ids)
+        conn.commit()
+    retry_write(_write)
+    return jsonify({"status": "deleted", "count": len(clean_ids)})
+
+
+
 @videos_bp.route("/api/videos/<int:video_id>/accept-suggestion", methods=["POST"])
 def accept_video_suggestion(video_id):
     """Accept AI category suggestion and move video out of New Videos."""

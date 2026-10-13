@@ -1,4 +1,4 @@
-const CACHE_NAME = 'linkforge-cache-v2.4.1';
+const CACHE_NAME = 'linkforge-cache-v2.4.2';
 const STATIC_ASSETS = [
     '/',
     '/static/manifest.json',

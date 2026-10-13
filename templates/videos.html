@@ -67,6 +67,25 @@
     <!-- Right Panel: Video Cards -->
     <main class="flex-1 min-w-0">
         <!-- AI Suggestion Batch Bar (Shown in New Videos when suggestions exist) -->
+        <!-- Video Multi-Select Batch Action Bar -->
+        <div id="videoBatchActionBar" class="hidden mb-5 p-3.5 bg-zinc-900/95 border border-cyan-500/50 rounded-2xl shadow-2xl backdrop-blur-md flex flex-wrap items-center justify-between gap-3 sticky top-4 z-30">
+            <div class="flex items-center gap-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
+                <span id="videoBatchCount" class="text-xs font-bold text-zinc-100">0 Videos Selected</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="selectAllVideos()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold border border-zinc-700 transition flex items-center gap-1.5" title="Select all visible videos">
+                    <i class="fa-solid fa-check-double text-[11px] text-cyan-400"></i> Select All
+                </button>
+                <button onclick="clearVideoSelection()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white text-xs font-medium border border-zinc-700 transition" title="Clear selection">
+                    Deselect
+                </button>
+                <button onclick="batchDeleteSelectedVideos()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition shadow-lg shadow-rose-950/50 flex items-center gap-1.5" title="Delete all selected videos">
+                    <i class="fa-solid fa-trash text-xs"></i> Delete Selected
+                </button>
+            </div>
+        </div>
+
         <div id="suggestionBatchBar" class="hidden mb-5 p-4 bg-gradient-to-r from-purple-950/50 via-purple-900/30 to-zinc-900/50 border border-purple-800/50 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xl backdrop-blur-sm">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-purple-400 text-lg flex-shrink-0">
@@ -698,6 +717,14 @@
                 return;
             }
 
+            currentVisibleVideos = videos;
+            // Prune deleted IDs
+            const currentIdSet = new Set(videos.map(v => v.id));
+            for (const id of Array.from(selectedVideoIds)) {
+                if (!currentIdSet.has(id)) selectedVideoIds.delete(id);
+            }
+            updateBatchActionBar();
+
             let searchHeaderHtml = '';
             if (searchQuery) {
                 searchHeaderHtml = `
@@ -712,28 +739,58 @@
                     </div>`;
             }
 
-            stream.innerHTML = searchHeaderHtml + videos.map(v => {
+            let selectBarHtml = '';
+            if (videos.length > 0) {
+                const allSelected = videos.length > 0 && videos.every(v => selectedVideoIds.has(v.id));
+                selectBarHtml = `
+                    <div class="flex items-center justify-between px-1 mb-3 text-xs text-zinc-400">
+                        <button onclick="toggleSelectAllVisible()" class="text-xs text-zinc-400 hover:text-cyan-300 font-medium flex items-center gap-1.5 transition-colors px-2.5 py-1.5 rounded-xl bg-zinc-900/60 border border-zinc-800 hover:border-zinc-700" title="Select or deselect all visible videos">
+                            <i class="fa-solid fa-check-double text-[11px] ${allSelected ? 'text-cyan-400' : 'text-zinc-500'}"></i>
+                            <span id="btn-toggle-select-text">${allSelected ? 'Deselect All' : `Select All (${videos.length})`}</span>
+                        </button>
+                        <span class="text-zinc-500 font-mono text-[11px]">${videos.length} video${videos.length === 1 ? '' : 's'}</span>
+                    </div>`;
+            }
+
+            stream.innerHTML = searchHeaderHtml + selectBarHtml + videos.map(v => {
                 const tags = (v.tags || '').split(',').map(t => t.trim()).filter(Boolean);
                 const safeUrl = escapeHTML(v.url);
                 const safeTitle = escapeHTML(v.title || 'Untitled Video');
                 const thumbSrc = escapeHTML(v.thumbnail_url || '');
                 const hasSuggestion = (v.category_id === null && v.suggested_category_id !== null);
+                const isSelected = selectedVideoIds.has(v.id);
                 
                 return `
-                    <div class="video-card bg-zinc-900/40 border ${hasSuggestion ? 'border-purple-800/60 shadow-[0_0_20px_rgba(168,85,247,0.08)]' : 'border-zinc-800/60'} rounded-2xl p-5 shadow-lg relative"
+                    <div id="video-card-${v.id}" class="video-card bg-zinc-900/40 border ${isSelected ? 'ring-2 ring-cyan-500/80 border-cyan-500/60 bg-cyan-950/20 shadow-[0_0_20px_rgba(6,182,212,0.15)]' : (hasSuggestion ? 'border-purple-800/60 shadow-[0_0_20px_rgba(168,85,247,0.08)]' : 'border-zinc-800/60')} rounded-2xl p-5 shadow-lg relative"
                          draggable="true" 
                          ondragstart="window.handleVideoDragStart && window.handleVideoDragStart(event, ${v.id})"
                          ondragend="window.handleVideoDragEnd && window.handleVideoDragEnd(event)">
                         <div class="flex flex-col sm:flex-row gap-5">
                             ${thumbSrc ? `
-                                <div onclick="openVideoTheater(${v.id})" class="flex-shrink-0 cursor-pointer group">
-                                    <div class="thumb-container w-full sm:w-56 h-32 group-hover:ring-2 group-hover:ring-cyan-500/60 transition-all">
+                                <div class="relative flex-shrink-0 group">
+                                    <div onclick="openVideoTheater(${v.id})" class="thumb-container w-full sm:w-56 h-32 group-hover:ring-2 group-hover:ring-cyan-500/60 transition-all cursor-pointer">
                                         <img src="${thumbSrc}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" onerror="this.parentElement.style.display='none'">
+                                    </div>
+                                    <div class="absolute top-2.5 left-2.5 z-20" onclick="event.stopPropagation()">
+                                        <label class="w-6 h-6 rounded-lg bg-zinc-950/90 border ${isSelected ? 'border-cyan-400 bg-cyan-950/90 text-cyan-400' : 'border-zinc-700/80 hover:border-cyan-400 text-zinc-400'} flex items-center justify-center cursor-pointer transition shadow-md backdrop-blur-sm" title="Select for deletion">
+                                            <input type="checkbox" id="video-select-${v.id}" ${isSelected ? 'checked' : ''}
+                                                   onchange="toggleVideoSelection(${v.id})"
+                                                   class="w-3.5 h-3.5 rounded bg-zinc-900 border-zinc-600 text-cyan-500 focus:ring-0 cursor-pointer">
+                                        </label>
                                     </div>
                                 </div>
                             ` : ''}
                             <div class="flex-1 min-w-0">
                                 <div class="flex items-center gap-2 mb-1 flex-wrap">
+                                    ${!thumbSrc ? `
+                                        <div onclick="event.stopPropagation()" class="mr-0.5">
+                                            <label class="w-6 h-6 rounded-lg bg-zinc-950/90 border ${isSelected ? 'border-cyan-400 bg-cyan-950/90 text-cyan-400' : 'border-zinc-700/80 hover:border-cyan-400 text-zinc-400'} flex items-center justify-center cursor-pointer transition shadow-md" title="Select for deletion">
+                                                <input type="checkbox" id="video-select-${v.id}" ${isSelected ? 'checked' : ''}
+                                                       onchange="toggleVideoSelection(${v.id})"
+                                                       class="w-3.5 h-3.5 rounded bg-zinc-900 border-zinc-600 text-cyan-500 focus:ring-0 cursor-pointer">
+                                            </label>
+                                        </div>
+                                    ` : ''}
                                     <span class="text-[10px] text-zinc-400 bg-zinc-800/80 px-2 py-0.5 rounded border border-zinc-700/60 font-mono">
                                         <i class="fa-solid fa-folder text-amber-500 mr-1"></i>${escapeHTML(v.category_path || 'New Videos')}
                                     </span>
@@ -774,7 +831,7 @@
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-2 flex-shrink-0">
-                                    <button onclick="acceptSingleSuggestion(${v.id})" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-semibold shadow-md transition-colors flex items-center gap-1.5">
+                                    <button onclick="acceptSingleSuggestion(${v.id})" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-semibold shadow-md transition-colors flex items-center gap-1.5" title="Accept AI Suggested Category">
                                         <i class="fa-solid fa-check"></i> Accept
                                     </button>
                                     <button onclick="openChangeCategoryModal(${v.id}, '${escapeHTML(safeTitle)}')" class="px-2.5 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-lg text-xs font-medium border border-zinc-700 transition-colors" title="Change Category">
@@ -790,17 +847,20 @@
                                 ${tags.length === 0 ? '<span class="text-[10px] text-zinc-600 italic">no tags</span>' : ''}
                             </div>
                             <div class="flex items-center gap-2">
-                                <button onclick="openVideoTheater(${v.id})" class="px-3 py-1.5 bg-cyan-950/60 hover:bg-cyan-900/60 border border-cyan-700/60 text-cyan-300 text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-sm">
-                                    <i class="fa-solid fa-play text-[10px]"></i> Theater & Transcript
+                                <button onclick="openVideoTheater(${v.id})" class="h-9 px-3.5 bg-cyan-950/60 hover:bg-cyan-900/60 border border-cyan-700/60 text-cyan-300 text-xs font-bold rounded-xl transition-colors flex items-center gap-2 shadow-sm" title="Theater & Transcript Mode">
+                                    <i class="fa-solid fa-play text-xs"></i> Theater & Transcript
                                 </button>
-                                <a href="${safeUrl}" target="_blank" class="px-2.5 py-1.5 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-400 hover:text-white text-xs rounded-lg transition-colors" title="Open in YouTube">
-                                    <i class="fa-brands fa-youtube text-rose-500"></i>
+                                <a href="${safeUrl}" target="_blank" class="w-9 h-9 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 hover:border-red-500/60 text-zinc-300 rounded-xl transition-all shadow-sm flex items-center justify-center flex-shrink-0 group/yt" title="Watch on YouTube (opens in new tab)">
+                                    <svg class="w-5 h-5 transition-transform group-hover/yt:scale-110" viewBox="0 0 24 24" fill="none">
+                                        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z" fill="#FF0000"/>
+                                        <path d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="#FFFFFF"/>
+                                    </svg>
                                 </a>
-                                <button onclick="openEditVideo(${v.id})" class="px-2.5 py-1.5 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-400 hover:text-amber-400 text-xs rounded-lg transition-colors flex items-center gap-1.5">
-                                    <i class="fa-solid fa-pen text-[10px]"></i>
+                                <button onclick="openEditVideo(${v.id})" class="w-9 h-9 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 hover:border-amber-500/50 text-zinc-300 hover:text-amber-400 rounded-xl transition-colors flex items-center justify-center flex-shrink-0 shadow-sm" title="Edit Video Details & Tags">
+                                    <i class="fa-solid fa-pen text-[18px]"></i>
                                 </button>
-                                <button onclick="deleteVideo(${v.id})" class="px-2.5 py-1.5 bg-zinc-800 hover:bg-rose-900/50 border border-zinc-700 hover:border-rose-700 text-zinc-400 hover:text-rose-400 text-xs rounded-lg transition-colors flex items-center gap-1.5">
-                                    <i class="fa-solid fa-trash text-[10px]"></i>
+                                <button onclick="deleteVideo(${v.id})" class="w-9 h-9 bg-zinc-800 hover:bg-rose-950/70 border border-zinc-700 hover:border-rose-700/80 text-zinc-400 hover:text-rose-400 rounded-xl transition-colors flex items-center justify-center flex-shrink-0 shadow-sm" title="Delete Video">
+                                    <i class="fa-solid fa-trash text-[18px]"></i>
                                 </button>
                             </div>
                         </div>
@@ -1118,12 +1178,135 @@
         } catch(e) { console.error('Failed to save edit:', e); }
     }
 
+    // --- Video Multi-Select & Batch Actions ---
+    let selectedVideoIds = new Set();
+    let currentVisibleVideos = [];
+
+    function toggleVideoSelection(id) {
+        if (selectedVideoIds.has(id)) {
+            selectedVideoIds.delete(id);
+        } else {
+            selectedVideoIds.add(id);
+        }
+        updateCardSelectionVisual(id);
+        updateBatchActionBar();
+    }
+
+    function updateCardSelectionVisual(id) {
+        const card = document.getElementById(`video-card-${id}`);
+        const check = document.getElementById(`video-select-${id}`);
+        const isSelected = selectedVideoIds.has(id);
+        if (check) check.checked = isSelected;
+        if (card) {
+            if (isSelected) {
+                card.classList.add('ring-2', 'ring-cyan-500/80', 'border-cyan-500/60', 'bg-cyan-950/20');
+            } else {
+                card.classList.remove('ring-2', 'ring-cyan-500/80', 'border-cyan-500/60', 'bg-cyan-950/20');
+            }
+        }
+    }
+
+    function selectAllVideos() {
+        currentVisibleVideos.forEach(v => selectedVideoIds.add(v.id));
+        currentVisibleVideos.forEach(v => updateCardSelectionVisual(v.id));
+        updateBatchActionBar();
+    }
+
+    function clearVideoSelection() {
+        const previous = Array.from(selectedVideoIds);
+        selectedVideoIds.clear();
+        previous.forEach(id => updateCardSelectionVisual(id));
+        updateBatchActionBar();
+    }
+
+    function toggleSelectAllVisible() {
+        const allSelected = currentVisibleVideos.length > 0 && currentVisibleVideos.every(v => selectedVideoIds.has(v.id));
+        if (allSelected) {
+            clearVideoSelection();
+        } else {
+            selectAllVideos();
+        }
+    }
+
+    function updateBatchActionBar() {
+        const bar = document.getElementById('videoBatchActionBar');
+        const countEl = document.getElementById('videoBatchCount');
+        const toggleBtnText = document.getElementById('btn-toggle-select-text');
+        
+        if (toggleBtnText && currentVisibleVideos.length > 0) {
+            const allSelected = currentVisibleVideos.every(v => selectedVideoIds.has(v.id));
+            toggleBtnText.textContent = allSelected ? 'Deselect All' : `Select All (${currentVisibleVideos.length})`;
+        }
+
+        if (!bar) return;
+        if (selectedVideoIds.size > 0) {
+            bar.classList.remove('hidden');
+            bar.classList.add('flex');
+            if (countEl) countEl.textContent = `${selectedVideoIds.size} Video${selectedVideoIds.size === 1 ? '' : 's'} Selected`;
+        } else {
+            bar.classList.add('hidden');
+            bar.classList.remove('flex');
+        }
+    }
+
+    async function batchDeleteSelectedVideos() {
+        const ids = Array.from(selectedVideoIds);
+        if (ids.length === 0) return;
+
+        try {
+            const res = await fetch('/api/videos/batch-delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ video_ids: ids })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                showToast(`Deleted ${data.count || ids.length} video bookmark${(data.count || ids.length) === 1 ? '' : 's'}`);
+                clearVideoSelection();
+                await loadCategories();
+                await loadVideos();
+            } else {
+                showToast(data.error || 'Failed to delete selected videos', 'error');
+            }
+        } catch (e) {
+            console.error('Batch delete failed:', e);
+            showToast('Failed to delete selected videos', 'error');
+        }
+    }
+
     async function deleteVideo(id) {
-        if (!confirm('Delete this video bookmark permanently?')) return;
         try {
             await fetch(`/api/videos/${id}`, { method: 'DELETE' });
+            selectedVideoIds.delete(id);
+            updateBatchActionBar();
+            showToast('Video bookmark deleted');
             loadVideos();
-        } catch(e) { console.error('Failed to delete video:', e); }
+            loadCategories();
+        } catch(e) {
+            console.error('Failed to delete video:', e);
+            showToast('Failed to delete video', 'error');
+        }
+    }
+
+    function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const toast = document.createElement('div');
+        const icon = type === 'success' ? 'fa-circle-check text-emerald-400' :
+                     type === 'error' ? 'fa-circle-xmark text-rose-400' :
+                     type === 'warning' ? 'fa-triangle-exclamation text-amber-400' : 'fa-circle-info text-cyan-400';
+        const border = type === 'success' ? 'border-emerald-700/60 bg-zinc-900/95 shadow-emerald-950/40' :
+                       type === 'error' ? 'border-rose-700/60 bg-zinc-900/95 shadow-rose-950/40' :
+                       type === 'warning' ? 'border-amber-700/60 bg-zinc-900/95 shadow-amber-950/40' : 'border-cyan-700/60 bg-zinc-900/95 shadow-cyan-950/40';
+
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-2xl border ${border} text-xs text-white shadow-xl flex items-center gap-2.5 backdrop-blur-md transition-all duration-300`;
+        toast.innerHTML = `<i class="fa-solid ${icon} text-sm"></i> <span class="font-medium">${escapeHTML(message)}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(-10px)';
+            setTimeout(() => toast.remove(), 300);
+        }, 3500);
     }
 
     // --- Video Theater & Synchronized Transcript Engine ---
@@ -1633,4 +1816,5 @@
     loadCategories();
     loadVideos();
 </script>
+<div id="toast-container" class="fixed top-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
 {% endblock %}
