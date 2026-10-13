@@ -244,8 +244,7 @@
     </div>
 
     <!-- Filters & Search Toolbar -->
-
-    <div class="space-y-3 bg-zinc-900/30 p-4 rounded-2xl border border-zinc-800/60">
+    <div class="bg-zinc-900/30 p-4 rounded-2xl border border-zinc-800/60">
         <div class="flex flex-col sm:flex-row items-center gap-3">
             <div class="relative flex-1 w-full">
                 <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 text-xs"></i>
@@ -272,11 +271,6 @@
                     <option value="size_desc">File Size</option>
                 </select>
             </div>
-        </div>
-
-        <!-- Category Top Pills (Dynamic Active Drop Targets) -->
-        <div id="category-pills" class="flex items-center gap-1.5 overflow-x-auto custom-scroll pb-1">
-            <!-- Populated dynamically by loadCategories() -->
         </div>
     </div>
 
@@ -1502,43 +1496,7 @@ chmod +x install_handlers.sh
         list.innerHTML = html;
     }
 
-    function renderCategoryPills() {
-        const pillsContainer = document.getElementById('category-pills');
-        if (!pillsContainer) return;
-
-        const cats = Array.isArray(loadedCategories) ? loadedCategories : [];
-        const isAllActive = currentCategory === 'all';
-        let html = `
-            <button onclick="selectCategory('all')" id="cat-pill-all"
-                    ondragover="handleCategoryDragOver(event, 'all')"
-                    ondragleave="handleCategoryDragLeave(event)"
-                    ondrop="handleCategoryDrop(event, 'all')"
-                    class="category-drop-target cat-pill px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${isAllActive ? 'bg-indigo-950 text-indigo-300 border-indigo-700/60' : 'bg-zinc-950/60 text-zinc-400 hover:text-zinc-200 border-zinc-800'}">
-                All Categories
-            </button>
-        `;
-
-        html += cats.map(cat => {
-            const isActive = currentCategory === cat.name;
-            const iconClass = getCategoryIconClass(cat.name);
-            const color = cat.color || '#818cf8';
-
-            return `
-                <button onclick="selectCategory('${escapeHTML(cat.name)}')" id="cat-pill-${escapeHTML(cat.name)}"
-                        ondragover="handleCategoryDragOver(event, '${escapeHTML(cat.name)}')"
-                        ondragleave="handleCategoryDragLeave(event)"
-                        ondrop="handleCategoryDrop(event, '${escapeHTML(cat.name)}')"
-                        title="${escapeHTML(cat.description || cat.name)}"
-                        class="category-drop-target cat-pill px-3 py-1 rounded-lg text-xs whitespace-nowrap transition-all flex items-center gap-1.5 border ${isActive ? 'font-semibold bg-indigo-950 text-indigo-200 border-indigo-700/60' : 'font-medium bg-zinc-950/60 text-zinc-400 hover:text-zinc-200 border-zinc-800'}">
-                    <i class="${iconClass} text-[10px]" style="color: ${color};"></i>
-                    <span>${escapeHTML(cat.name)}</span>
-                    <span class="text-[10px] font-mono px-1 rounded bg-zinc-900 text-zinc-500">${cat.count || 0}</span>
-                </button>
-            `;
-        }).join('');
-
-        pillsContainer.innerHTML = html;
-    }
+    function renderCategoryPills() {}
 
     function populateCategorySelects() {
         const cats = Array.isArray(loadedCategories) ? loadedCategories : [];
