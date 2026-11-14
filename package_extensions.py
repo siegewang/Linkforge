@@ -28,10 +28,11 @@ def create_zip(zip_path, is_chrome):
                     else:
                         m["background"] = {"scripts": ["background.js"]}
                         # Add gecko configuration required by Mozilla AMO validation
+                        gecko_cfg = m.get("browser_specific_settings", {}).get("gecko", {})
                         m["browser_specific_settings"] = {
                             "gecko": {
-                                "id": "passive-memory@dashforge.local",
-                                "strict_min_version": "140.0",
+                                "id": gecko_cfg.get("id", "dashforge-memory@steve.local"),
+                                "strict_min_version": "142.0",
                                 "data_collection_permissions": {
                                     "required": [
                                         "none"
