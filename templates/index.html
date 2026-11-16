@@ -3,14 +3,18 @@
 
 {% block extra_css %}
     .dashboard-grid {
-        display: grid;
-        grid-template-columns: 1fr;
+        display: flex;
         gap: 1.5rem;
-        align-items: start;
+        align-items: flex-start;
+        width: 100%;
     }
-    @media (min-width: 1024px) { .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (min-width: 1900px) { .dashboard-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (min-width: 2500px) { .dashboard-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .dashboard-col {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        flex: 1 1 0%;
+        min-width: 0;
+    }
     .group-section { margin-bottom: 0; }
     .card-hover { transition: transform 0.2s ease-out, filter 0.2s ease-out; will-change: transform; }
     .card-hover:hover { transform: scale(1.05); filter: brightness(1.1); }
@@ -140,8 +144,85 @@
     }
 
     let lastHomepageDataStr = '';
+    let currentHomepageGroups = [];
 
-    async function loadHomepageBookmarks() {
+    function getDashboardColumnCount() {
+        if (window.matchMedia('(min-width: 2500px)').matches) return 4;
+        if (window.matchMedia('(min-width: 1400px)').matches) return 3;
+        if (window.matchMedia('(min-width: 900px)').matches) return 2;
+        return 1;
+    }
+
+    let currentCols = getDashboardColumnCount();
+    window.addEventListener('resize', () => {
+        const newCols = getDashboardColumnCount();
+        if (newCols !== currentCols) {
+            currentCols = newCols;
+            loadHomepageBookmarks(true);
+        }
+    });
+
+    function renderGroupSection(gObj) {
+        const group = gObj.name;
+        const bms = gObj.bookmarks || [];
+        return `
+        <div class="group-section bg-zinc-900/30 border border-zinc-800/50 p-6 rounded-3xl transition-colors duration-150"
+             data-group-name="${encodeURIComponent(group)}"
+             data-raw-group="${escapeHTML(group)}"
+             ondragover="window.handleHomepageDragOver(event)"
+             ondragenter="window.handleHomepageDragEnter(event)"
+             ondragleave="window.handleHomepageDragLeave(event)"
+             ondrop="window.handleHomepageDrop(event, this)">
+            <div class="flex items-center justify-between mb-5 cursor-grab active:cursor-grabbing select-none px-2 py-1.5 -mx-2 rounded-xl hover:bg-zinc-800/40 transition-colors group/header"
+                 draggable="true" 
+                 ondragstart="window.handleGroupDragStart(event, this)"
+                 ondragend="window.handleGroupDragEnd(event)">
+                <h2 class="text-sm font-bold uppercase tracking-widest text-zinc-500 flex items-center gap-2 select-none pointer-events-none">
+                    <span class="text-zinc-500 group-hover/header:text-amber-400 transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-grip-vertical text-xs"></i>
+                        <span class="text-zinc-400 group-hover/header:text-amber-300 font-semibold tracking-wider">${escapeHTML(group)}</span>
+                    </span>
+                </h2>
+                ${bms.length === 0 ? 
+                    `<button onclick="event.stopPropagation(); window.deleteGroup(\`${escapeHTML(group)}\`)" class="w-7 h-7 rounded-full bg-zinc-800 hover:bg-rose-500/20 text-zinc-500 hover:text-rose-500 flex items-center justify-center transition-colors pointer-events-auto" title="Delete Empty Group"><i class="fa-solid fa-trash text-xs"></i></button>` 
+                    : ''}
+            </div>
+            <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4 min-h-[5rem]">
+                ${bms.map(bm => {
+                    let hostname = '';
+                    try { hostname = new URL(bm.url).hostname; } catch(e) {}
+                    const fallbackIcon = hostname ? 
+                        `https://www.google.com/s2/favicons?domain=${hostname}&sz=128` : 
+                        'https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/generic.png';
+                    const iconSrc = escapeHTML(bm.favicon || fallbackIcon);
+                    const safeTitle = escapeHTML(bm.title || bm.url);
+                    const safeUrl = escapeHTML(bm.url);
+                    const truncTitle = (bm.title || hostname || 'Link').length > 16 ? (bm.title || hostname || 'Link').slice(0, 14) + '...' : (bm.title || hostname || 'Link');
+                    return `
+                        <div class="flex flex-col items-center group/card relative"
+                             draggable="true" 
+                             ondragstart="window.handleHomepageDragStart(event, ${bm.hb_id})">
+                            <a href="${safeUrl}" target="_blank" onclick="trackLinkClick(${bm.id})"
+                               class="bg-zinc-900/90 hover:bg-zinc-800/90 border border-zinc-800/80 hover:border-amber-500/50 w-16 h-16 md:w-20 md:h-20 rounded-2xl flex items-center justify-center card-hover shadow-md transition-all">
+                                <img src="${iconSrc}" class="w-10 h-10 md:w-12 md:h-12 object-contain" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(bm.title || hostname || 'Link')}&background=27272a&color=fff&rounded=true&bold=true';">
+                            </a>
+                            <span class="text-[11px] md:text-xs font-medium mt-2 text-zinc-400 truncate w-full text-center cursor-pointer hover:text-cyan-400 transition-colors" 
+                                  title="Click to edit: ${safeTitle}" 
+                                  onclick="window.openEditLinkModal(${bm.id}, \`${safeTitle}\`, \`${iconSrc}\`)">
+                                ${escapeHTML(truncTitle)}
+                            </span>
+                            <button onclick="removeFromHomepage(${bm.hb_id})" class="absolute -top-1 -right-1 w-5 h-5 bg-zinc-800 hover:bg-rose-600 border border-zinc-700 hover:border-rose-500 rounded-full text-zinc-500 hover:text-white text-[9px] flex items-center justify-center transition-all opacity-0 pointer-events-none group-hover/card:opacity-100 group-hover/card:pointer-events-auto" title="Remove from homepage">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        </div>
+        `;
+    }
+
+    async function loadHomepageBookmarks(forceRerender = false) {
         if (draggedGroupName || draggedHbId) return; // Don't interrupt user during drag-and-drop
         const content = document.getElementById('content');
         try {
@@ -150,7 +231,7 @@
             
             const rawData = await res.json();
             const currentDataStr = JSON.stringify(rawData);
-            if (currentDataStr === lastHomepageDataStr && content.children.length > 0 && !content.querySelector('.animate-pulse')) {
+            if (!forceRerender && currentDataStr === lastHomepageDataStr && content.children.length > 0 && !content.querySelector('.animate-pulse')) {
                 return; // Data hasn't changed, skip re-rendering to prevent UI jitter
             }
             lastHomepageDataStr = currentDataStr;
@@ -162,9 +243,11 @@
                 groupsList = Object.keys(rawData).map(k => ({ name: k, bookmarks: rawData[k] }));
             }
             
+            currentHomepageGroups = groupsList.map(g => g.name);
+
             if (groupsList.length === 0) {
                 content.innerHTML = `
-                    <div class="p-8 text-center border-2 border-dashed border-cyan-500/30 bg-zinc-900/40 rounded-3xl space-y-4">
+                    <div class="p-8 text-center border-2 border-dashed border-cyan-500/30 bg-zinc-900/40 rounded-3xl space-y-4 w-full">
                         <div class="w-14 h-14 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 text-2xl mx-auto shadow-lg">
                             <i class="fa-solid fa-bookmark"></i>
                         </div>
@@ -187,69 +270,22 @@
                 return;
             }
 
-            content.innerHTML = groupsList.map(gObj => {
-                const group = gObj.name;
-                const bms = gObj.bookmarks || [];
-                return `
-                <div class="group-section bg-zinc-900/30 border border-zinc-800/50 p-6 rounded-3xl transition-colors duration-150"
-                     data-group-name="${encodeURIComponent(group)}"
-                     data-raw-group="${escapeHTML(group)}"
-                     ondragover="window.handleHomepageDragOver(event)"
-                     ondragenter="window.handleHomepageDragEnter(event)"
-                     ondragleave="window.handleHomepageDragLeave(event)"
-                     ondrop="window.handleHomepageDrop(event, this)">
-                    <div class="flex items-center justify-between mb-5 cursor-grab active:cursor-grabbing select-none px-2 py-1.5 -mx-2 rounded-xl hover:bg-zinc-800/40 transition-colors group/header"
-                         draggable="true" 
-                         ondragstart="window.handleGroupDragStart(event, this)"
-                         ondragend="window.handleGroupDragEnd(event)">
-                        <h2 class="text-sm font-bold uppercase tracking-widest text-zinc-500 flex items-center gap-2 select-none pointer-events-none">
-                            <span class="text-zinc-500 group-hover/header:text-amber-400 transition-colors flex items-center gap-1.5">
-                                <i class="fa-solid fa-grip-vertical text-xs"></i>
-                                <span class="text-zinc-400 group-hover/header:text-amber-300 font-semibold tracking-wider">${escapeHTML(group)}</span>
-                            </span>
-                        </h2>
-                        ${bms.length === 0 ? 
-                            `<button onclick="event.stopPropagation(); window.deleteGroup(\`${escapeHTML(group)}\`)" class="w-7 h-7 rounded-full bg-zinc-800 hover:bg-rose-500/20 text-zinc-500 hover:text-rose-500 flex items-center justify-center transition-colors pointer-events-auto" title="Delete Empty Group"><i class="fa-solid fa-trash text-xs"></i></button>` 
-                            : ''}
-                    </div>
-                    <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4 min-h-[5rem]">
-                        ${bms.map(bm => {
-                            let hostname = '';
-                            try { hostname = new URL(bm.url).hostname; } catch(e) {}
-                            const fallbackIcon = hostname ? 
-                                `https://www.google.com/s2/favicons?domain=${hostname}&sz=128` : 
-                                'https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/generic.png';
-                            const iconSrc = escapeHTML(bm.favicon || fallbackIcon);
-                            const safeTitle = escapeHTML(bm.title || bm.url);
-                            const safeUrl = escapeHTML(bm.url);
-                            const truncTitle = (bm.title || hostname || 'Link').length > 16 ? (bm.title || hostname || 'Link').slice(0, 14) + '...' : (bm.title || hostname || 'Link');
-                            return `
-                                <div class="flex flex-col items-center group/card relative"
-                                     draggable="true" 
-                                     ondragstart="window.handleHomepageDragStart(event, ${bm.hb_id})">
-                                    <a href="${safeUrl}" target="_blank" onclick="trackLinkClick(${bm.id})"
-                                       class="bg-zinc-900/90 hover:bg-zinc-800/90 border border-zinc-800/80 hover:border-amber-500/50 w-16 h-16 md:w-20 md:h-20 rounded-2xl flex items-center justify-center card-hover shadow-md transition-all">
-                                        <img src="${iconSrc}" class="w-10 h-10 md:w-12 md:h-12 object-contain" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(bm.title || hostname || 'Link')}&background=27272a&color=fff&rounded=true&bold=true';">
-                                    </a>
-                                    <span class="text-[11px] md:text-xs font-medium mt-2 text-zinc-400 truncate w-full text-center cursor-pointer hover:text-cyan-400 transition-colors" 
-                                          title="Click to edit: ${safeTitle}" 
-                                          onclick="window.openEditLinkModal(${bm.id}, \`${safeTitle}\`, \`${iconSrc}\`)">
-                                        ${escapeHTML(truncTitle)}
-                                    </span>
-                                    <button onclick="removeFromHomepage(${bm.hb_id})" class="absolute -top-1 -right-1 w-5 h-5 bg-zinc-800 hover:bg-rose-600 border border-zinc-700 hover:border-rose-500 rounded-full text-zinc-500 hover:text-white text-[9px] flex items-center justify-center transition-all opacity-0 pointer-events-none group-hover/card:opacity-100 group-hover/card:pointer-events-auto" title="Remove from homepage">
-                                        <i class="fa-solid fa-xmark"></i>
-                                    </button>
-                                </div>
-                            `;
-                        }).join('')}
-                    </div>
+            const numCols = Math.min(getDashboardColumnCount(), Math.max(1, groupsList.length));
+            const colGroups = Array.from({ length: numCols }, () => []);
+
+            groupsList.forEach((gObj, idx) => {
+                colGroups[idx % numCols].push(gObj);
+            });
+
+            content.innerHTML = colGroups.map((colItems, colIdx) => `
+                <div class="dashboard-col flex-1 flex flex-col gap-6 min-w-0" data-col-index="${colIdx}">
+                    ${colItems.map(gObj => renderGroupSection(gObj)).join('')}
                 </div>
-                `;
-            }).join('');
+            `).join('');
         } catch (error) {
             console.error("Homepage Bookmarks Failed:", error);
             content.innerHTML = `
-                <div class="bg-red-950/20 border border-red-900/50 p-6 rounded-3xl text-center">
+                <div class="bg-red-950/20 border border-red-900/50 p-6 rounded-3xl text-center w-full">
                     <i class="fa-solid fa-triangle-exclamation text-red-500 text-3xl mb-3"></i>
                     <h3 class="text-red-400 font-bold mb-1">Failed to load bookmarks</h3>
                     <p class="text-zinc-500 text-sm">Check your server console.</p>
@@ -261,7 +297,7 @@
         if (!confirm('Remove this bookmark from the homepage?')) return;
         try {
             await fetch(`/api/homepage-bookmarks/${hbId}`, { method: 'DELETE' });
-            loadHomepageBookmarks();
+            loadHomepageBookmarks(true);
         } catch(e) { console.error('Failed to remove:', e); }
     }
 
@@ -289,7 +325,7 @@
                 body: JSON.stringify({ group_name: name })
             });
             closeAddGroupModal();
-            loadHomepageBookmarks();
+            loadHomepageBookmarks(true);
         } catch(e) { console.error('Failed to create group:', e); }
     }
     
@@ -369,8 +405,9 @@
         if (rawData.startsWith("group:") || draggedGroupName) {
             const sourceGroup = draggedGroupName || rawData.replace("group:", "");
             if (sourceGroup && targetGroup && sourceGroup !== targetGroup) {
-                const allGroupElements = Array.from(document.querySelectorAll('.group-section'));
-                const allGroups = allGroupElements.map(el => el.getAttribute('data-raw-group') || decodeURIComponent(el.getAttribute('data-group-name')));
+                const allGroups = currentHomepageGroups.length > 0 
+                    ? [...currentHomepageGroups] 
+                    : Array.from(document.querySelectorAll('.group-section')).map(el => el.getAttribute('data-raw-group') || decodeURIComponent(el.getAttribute('data-group-name')));
                 
                 const fromIdx = allGroups.indexOf(sourceGroup);
                 const toIdx = allGroups.indexOf(targetGroup);
@@ -378,6 +415,7 @@
                 if (fromIdx > -1 && toIdx > -1) {
                     allGroups.splice(fromIdx, 1);
                     allGroups.splice(toIdx, 0, sourceGroup);
+                    currentHomepageGroups = allGroups;
                     
                     try {
                         await fetch('/api/homepage-groups/reorder', {
@@ -385,7 +423,7 @@
                             headers: {'Content-Type': 'application/json'},
                             body: JSON.stringify({ groups: allGroups })
                         });
-                        loadHomepageBookmarks();
+                        loadHomepageBookmarks(true);
                     } catch(e) { console.error('Failed to reorder groups:', e); }
                 }
             }
@@ -404,7 +442,7 @@
                         headers: {'Content-Type': 'application/json'},
                         body: JSON.stringify({ group: targetGroup })
                     });
-                    loadHomepageBookmarks();
+                    loadHomepageBookmarks(true);
                 } catch(e) { console.error('Failed to move bookmark:', e); }
             }
             draggedHbId = null;
@@ -415,7 +453,7 @@
         if (!confirm(`Delete empty group "${groupName}"?`)) return;
         try {
             await fetch(`/api/homepage-groups/${encodeURIComponent(groupName)}`, { method: 'DELETE' });
-            loadHomepageBookmarks();
+            loadHomepageBookmarks(true);
         } catch(e) { console.error('Failed to delete group:', e); }
     };
     
@@ -454,7 +492,7 @@
                 body: JSON.stringify(payload)
             });
             closeEditLinkModal();
-            loadHomepageBookmarks();
+            loadHomepageBookmarks(true);
         } catch(e) { console.error('Failed to update link:', e); }
     };
 
