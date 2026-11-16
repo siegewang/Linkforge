@@ -98,7 +98,10 @@ def get_releases_data(remote_fetch=True):
         if resp.status_code == 200:
             remote_releases = resp.json()
             if isinstance(remote_releases, list) and len(remote_releases) > 0:
-                return remote_releases
+                remote_latest_tup = parse_version_tuple(remote_releases[0].get("version", "0.0.0"))
+                local_latest_tup = parse_version_tuple(local_releases[0].get("version", "0.0.0")) if local_releases else (0, 0, 0)
+                if remote_latest_tup >= local_latest_tup:
+                    return remote_releases
     except Exception as e:
         logger.debug(f"Could not fetch remote releases.json: {e}")
 
@@ -124,7 +127,7 @@ def get_changelog_between(current_version, releases):
             "target_version": latest.get("version", current_version),
             "target_date": latest.get("date", "Today"),
             "release_title": latest.get("title", "LinkForge Release"),
-            "is_major": latest.get("is_major", False),
+            "is_major": False,
             "highlights": latest.get("highlights", []),
             "fixes": latest.get("fixes", []),
             "pending_releases": []
@@ -242,13 +245,15 @@ def get_version_info():
         version_info["target_version"] = changelog["target_version"]
         version_info["target_date"] = changelog["target_date"]
         version_info["release_title"] = changelog["release_title"]
-        version_info["is_major"] = changelog["is_major"]
         version_info["highlights"] = changelog["highlights"]
         version_info["fixes"] = changelog["fixes"]
         
         # Check if remote version is strictly newer
         if parse_version_tuple(changelog["target_version"]) > parse_version_tuple(current_ver):
             version_info["update_available"] = True
+            version_info["is_major"] = changelog["is_major"]
+        else:
+            version_info["is_major"] = False
 
     # 5. Check Remote Git Commit via GitHub REST API
     try:

@@ -384,7 +384,7 @@
                             if (badge) badge.classList.remove('hidden');
                             
                             // Auto-popup What's New modal for Major Releases (once per release)
-                            if (data.is_major) {
+                            if (data.is_major && data.target_version && data.target_version !== data.version_tag) {
                                 const notifiedVer = localStorage.getItem('linkforge_major_notified_release');
                                 if (notifiedVer !== targetVer) {
                                     localStorage.setItem('linkforge_major_notified_release', targetVer);
@@ -414,12 +414,20 @@
             }
 
             const data = latestVersionInfo || {};
-            const currentVer = data.version_tag || '2.1.0';
-            const targetVer = data.target_version || (data.remote_commit ? `commit ${data.remote_commit}` : 'Latest');
+            const rawCurrent = (data.version_tag || '2.1.0').replace(/^v/, '');
+            const rawTarget = data.target_version ? data.target_version.replace(/^v/, '') : null;
             
             // Version transition pill & title
             const pillEl = document.getElementById('modal-version-pill');
-            if (pillEl) pillEl.textContent = `v${currentVer} ➔ v${targetVer}`;
+            if (pillEl) {
+                if (rawTarget && rawTarget !== rawCurrent) {
+                    pillEl.textContent = `v${rawCurrent} ➔ v${rawTarget}`;
+                } else if (data.remote_commit) {
+                    pillEl.textContent = `v${rawCurrent} (${data.remote_commit})`;
+                } else {
+                    pillEl.textContent = `v${rawCurrent}`;
+                }
+            }
             
             const majorBadge = document.getElementById('modal-major-badge');
             if (majorBadge) {

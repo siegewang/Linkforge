@@ -1,5 +1,20 @@
 [
   {
+    "version": "2.4.0",
+    "date": "2026-11-16",
+    "is_major": false,
+    "title": "Masonry Layout & 3D Print Enhancements",
+    "highlights": [
+      "Dashboard Dynamic Masonry: Smart multi-column layout filling empty vertical gaps across all screen sizes.",
+      "Responsive Icon Wrapping: Adaptive bookmark grids preventing icon overlap or compression on window resize.",
+      "3D Print Viewer Enhancements: Corrected build plate orientation, 3MF rotation matrix transforms, and improved surface shading.",
+      "Signed Firefox Extension: Released officially signed DashForge Memory Extension v1.1.0."
+    ],
+    "fixes": [
+      "Resolved update modal repeating previous major version announcements on git updates."
+    ]
+  },
+  {
     "version": "2.3.0",
     "date": "2026-10-04",
     "is_major": true,
