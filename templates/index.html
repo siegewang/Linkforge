@@ -89,16 +89,31 @@
 
 <!-- Edit Link Modal -->
 <div id="editLinkModal" class="fixed inset-0 bg-black/90 hidden items-center justify-center p-4 z-50 backdrop-blur-sm">
-    <div class="bg-zinc-900 p-6 rounded-2xl w-full max-w-sm border border-zinc-700 shadow-2xl">
+    <div class="bg-zinc-900 p-6 rounded-2xl w-full max-w-md border border-zinc-700 shadow-2xl">
         <h2 class="text-lg font-bold mb-4 text-zinc-100 flex items-center gap-2">
             <i class="fa-solid fa-pen-to-square text-amber-500"></i> Edit Link
         </h2>
-        <div class="mb-4">
-            <label class="text-xs text-zinc-400 ml-1 mb-1 block">Title / Text</label>
-            <input id="edit-link-title" class="w-full bg-zinc-800 border border-zinc-700/60 p-3 rounded-lg text-sm text-zinc-200 focus:outline-none focus:border-amber-500 mb-3" placeholder="Link Title">
+        <div class="space-y-4 mb-5">
+            <div>
+                <label class="text-xs text-zinc-400 ml-1 mb-1 block">Title / Text</label>
+                <input id="edit-link-title" class="w-full bg-zinc-800 border border-zinc-700/60 p-3 rounded-lg text-sm text-zinc-200 focus:outline-none focus:border-amber-500" placeholder="Link Title">
+            </div>
             
-            <label class="text-xs text-zinc-400 ml-1 mb-1 block">Custom Icon URL</label>
-            <input id="edit-link-icon" class="w-full bg-zinc-800 border border-zinc-700/60 p-3 rounded-lg text-sm text-zinc-200 focus:outline-none focus:border-amber-500" placeholder="https://...">
+            <div>
+                <label class="text-xs text-zinc-400 ml-1 mb-1 block">Destination URL</label>
+                <input id="edit-link-url" oninput="window.updateEditIconPreview()" class="w-full bg-zinc-800 border border-zinc-700/60 p-3 rounded-lg text-sm text-zinc-200 focus:outline-none focus:border-amber-500" placeholder="https://..." required>
+            </div>
+            
+            <div>
+                <label class="text-xs text-zinc-400 ml-1 mb-1 block">Custom Icon URL <span class="text-zinc-500 text-[10px]">(optional)</span></label>
+                <div class="flex gap-2.5 items-center">
+                    <div class="w-10 h-10 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-center flex-shrink-0">
+                        <img id="edit-link-icon-preview" src="" class="w-6 h-6 object-contain" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=Link&background=27272a&color=fff&rounded=true&bold=true';">
+                    </div>
+                    <input id="edit-link-icon" oninput="window.updateEditIconPreview()" class="flex-1 bg-zinc-800 border border-zinc-700/60 p-2.5 rounded-lg text-sm text-zinc-200 focus:outline-none focus:border-amber-500" placeholder="https://... (or leave blank to auto-detect)">
+                </div>
+            </div>
+        </div>
         <div class="flex gap-3">
             <button onclick="closeEditLinkModal()" class="flex-1 py-3 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-lg text-sm font-medium transition-colors">Cancel</button>
             <button onclick="saveEditedLink()" class="flex-1 py-3 bg-amber-500 hover:bg-amber-400 text-black text-sm font-bold rounded-lg transition-colors">Save</button>
@@ -221,9 +236,12 @@
                             </a>
                             <span class="text-[11px] font-medium mt-1.5 text-zinc-400 truncate w-full text-center cursor-pointer hover:text-cyan-400 transition-colors block" 
                                   title="Click to edit: ${safeTitle}" 
-                                  onclick="window.openEditLinkModal(${bm.id}, \`${safeTitle}\`, \`${iconSrc}\`)">
+                                  onclick="window.openEditLinkModal(${bm.id})">
                                 ${escapeHTML(truncTitle)}
                             </span>
+                            <button onclick="event.stopPropagation(); window.openEditLinkModal(${bm.id})" class="absolute -top-1 -left-1 w-5 h-5 bg-zinc-800 hover:bg-amber-600 border border-zinc-700 hover:border-amber-500 rounded-full text-zinc-400 hover:text-black text-[9px] flex items-center justify-center transition-all opacity-0 pointer-events-none group-hover/card:opacity-100 group-hover/card:pointer-events-auto shadow-md" title="Edit link">
+                                <i class="fa-solid fa-pen text-[8px]"></i>
+                            </button>
                             <button onclick="removeFromHomepage(${bm.hb_id})" class="absolute -top-1 -right-1 w-5 h-5 bg-zinc-800 hover:bg-rose-600 border border-zinc-700 hover:border-rose-500 rounded-full text-zinc-500 hover:text-white text-[9px] flex items-center justify-center transition-all opacity-0 pointer-events-none group-hover/card:opacity-100 group-hover/card:pointer-events-auto" title="Remove from homepage">
                                 <i class="fa-solid fa-xmark"></i>
                             </button>
@@ -255,6 +273,14 @@
             } else {
                 groupsList = Object.keys(rawData).map(k => ({ name: k, bookmarks: rawData[k] }));
             }
+            
+            // Map bookmarks by ID for edit lookup
+            window.homepageBookmarksMap = {};
+            groupsList.forEach(g => {
+                (g.bookmarks || []).forEach(bm => {
+                    window.homepageBookmarksMap[bm.id] = bm;
+                });
+            });
             
             currentHomepageGroups = groupsList.map(g => g.name);
 
@@ -473,10 +499,48 @@
     // --- Edit Link Modal ---
     let currentEditLinkId = null;
     
-    window.openEditLinkModal = function(linkId, title, iconSrc) {
+    window.updateEditIconPreview = function() {
+        const iconInput = document.getElementById('edit-link-icon');
+        const urlInput = document.getElementById('edit-link-url');
+        const preview = document.getElementById('edit-link-icon-preview');
+        if (!preview) return;
+        
+        const customIcon = iconInput ? iconInput.value.trim() : '';
+        if (customIcon) {
+            preview.src = customIcon;
+            return;
+        }
+        
+        const targetUrl = urlInput ? urlInput.value.trim() : '';
+        let hostname = '';
+        try { 
+            const parsed = new URL(/^https?:\/\//i.test(targetUrl) ? targetUrl : 'http://' + targetUrl);
+            hostname = parsed.hostname; 
+        } catch(e) {}
+        
+        const fallback = hostname ? 
+            `https://www.google.com/s2/favicons?domain=${hostname}&sz=128` : 
+            'https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/generic.png';
+        preview.src = fallback;
+    };
+
+    window.openEditLinkModal = function(linkId, title, url, iconSrc) {
         currentEditLinkId = linkId;
-        document.getElementById('edit-link-title').value = title;
-        document.getElementById('edit-link-icon').value = iconSrc.includes('google.com/s2/favicons') ? '' : iconSrc;
+        const bm = (window.homepageBookmarksMap && window.homepageBookmarksMap[linkId]) ? window.homepageBookmarksMap[linkId] : null;
+        
+        const finalTitle = title !== undefined ? title : (bm ? (bm.title || '') : '');
+        const finalUrl = url !== undefined ? url : (bm ? (bm.url || '') : '');
+        let finalIcon = iconSrc !== undefined ? iconSrc : (bm ? (bm.favicon || '') : '');
+        if (finalIcon && finalIcon.includes('google.com/s2/favicons')) {
+            finalIcon = '';
+        }
+
+        document.getElementById('edit-link-title').value = finalTitle;
+        document.getElementById('edit-link-url').value = finalUrl;
+        document.getElementById('edit-link-icon').value = finalIcon;
+        
+        window.updateEditIconPreview();
+
         const modal = document.getElementById('editLinkModal');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
@@ -491,22 +555,41 @@
     window.saveEditedLink = async function() {
         if (!currentEditLinkId) return;
         const title = document.getElementById('edit-link-title').value.trim();
+        let url = document.getElementById('edit-link-url').value.trim();
         const icon = document.getElementById('edit-link-icon').value.trim();
         
+        if (!url) {
+            alert('Destination URL cannot be empty.');
+            return;
+        }
+        
+        if (!/^([a-z]+:\/\/)/i.test(url)) {
+            url = 'http://' + url;
+        }
+        
         const payload = {
-            title: title,
+            title: title || url,
+            url: url,
             favicon: icon
         };
         
         try {
-            await fetch(`/api/links/${currentEditLinkId}`, {
+            const res = await fetch(`/api/links/${currentEditLinkId}`, {
                 method: 'PUT',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify(payload)
             });
+            const data = await res.json();
+            if (!res.ok) {
+                alert(data.error || data.message || 'Failed to update link');
+                return;
+            }
             closeEditLinkModal();
             loadHomepageBookmarks(true);
-        } catch(e) { console.error('Failed to update link:', e); }
+        } catch(e) { 
+            console.error('Failed to update link:', e); 
+            alert('Error updating link: ' + (e.message || e));
+        }
     };
 
     async function loadAgenda() {

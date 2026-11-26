@@ -1747,23 +1747,29 @@ def add_link_to_homepage(link_id):
 @links_bp.route("/api/links/<int:link_id>", methods=["PUT"])
 def update_link(link_id):
     """Update link metadata."""
-    data = request.json
-    def _write():
-        conn = get_db()
-        set_clauses = []
-        params = []
-        valid_keys = ["title", "description", "tags", "favicon", "url", "image_url"]
-        for key in valid_keys:
-            if key in data:
-                set_clauses.append(f"{key}=?")
-                params.append(data[key])
-                
-        if set_clauses:
-            params.append(link_id)
-            conn.execute(f"UPDATE links SET {', '.join(set_clauses)} WHERE id=?", tuple(params))
-            conn.commit()
-    retry_write(_write)
-    return jsonify({"status": "updated"})
+    data = request.json or {}
+    try:
+        def _write():
+            conn = get_db()
+            set_clauses = []
+            params = []
+            valid_keys = ["title", "description", "tags", "favicon", "url", "image_url"]
+            for key in valid_keys:
+                if key in data:
+                    set_clauses.append(f"{key}=?")
+                    params.append(data[key])
+                    
+            if set_clauses:
+                params.append(link_id)
+                conn.execute(f"UPDATE links SET {', '.join(set_clauses)} WHERE id=?", tuple(params))
+                conn.commit()
+        retry_write(_write)
+        return jsonify({"status": "updated"})
+    except sqlite3.IntegrityError:
+        return jsonify({"error": "A bookmark with this destination URL already exists."}), 400
+    except Exception as e:
+        logger.error(f"Error updating link {link_id}: {e}")
+        return jsonify({"error": str(e)}), 500
 
 @links_bp.route("/api/links/<int:link_id>/update-tags", methods=["POST"])
 def update_link_tags(link_id):
