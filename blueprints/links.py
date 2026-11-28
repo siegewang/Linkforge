@@ -92,76 +92,13 @@ def api_add_link():
         
     return jsonify({"status": "success", "title": title})
 
-@links_bp.route("/api/links/cleanup-archives", methods=["POST"])
-def cleanup_archives():
-    import glob, re, os
-    conn = get_db()
-    valid_paths = [r[0] for r in conn.execute("SELECT archive_path FROM links WHERE archive_path IS NOT NULL AND archive_path != ''").fetchall()]
-    valid_html_filenames = set(os.path.basename(p) for p in valid_paths)
-    archives_dir = os.path.join("data", "archives")
-    images_dir = os.path.join(archives_dir, "images")
-    
-    deleted_html = 0
-    valid_html_files = []
-    for hf in glob.glob(os.path.join(archives_dir, "*.html")):
-        if os.path.basename(hf) not in valid_html_filenames:
-            try: os.remove(hf)
-            except: pass
-            deleted_html += 1
-        else:
-            valid_html_files.append(hf)
-            
-    referenced_images = set()
-    img_pattern = re.compile(r"src=[\"\'\']/archives/images/([^\"\'\']+)[\"\'\']")
-    for hf in valid_html_files:
-        try:
-            with open(hf, "r", encoding="utf-8") as f:
-                matches = img_pattern.findall(f.read())
-                for m in matches: referenced_images.add(m)
-        except: pass
-        
-    deleted_images = 0
-    for imf in glob.glob(os.path.join(images_dir, "*")):
-        if os.path.basename(imf) not in referenced_images:
-            try: os.remove(imf)
-            except: pass
-            deleted_images += 1
-            
-    return jsonify({"status": "success", "deleted_html": deleted_html, "deleted_images": deleted_images})
-
 @links_bp.route("/api/links/<int:link_id>", methods=["POST", "DELETE"])
 def update_or_delete_link(link_id):
     if request.method == "DELETE":
         def _delete():
             conn = get_db()
-            row = conn.execute("SELECT archive_path FROM links WHERE id = ?", (link_id,)).fetchone()
             conn.execute("DELETE FROM links WHERE id = ?", (link_id,))
             conn.commit()
-            
-            if row and row[0]:
-                import re, shutil
-                path_val = row[0]
-                if path_val.endswith("/index.html"):
-                    parts = path_val.split("/")
-                    if len(parts) >= 4:
-                        folder = os.path.join("data", "archives", parts[2])
-                        if os.path.exists(folder):
-                            try: shutil.rmtree(folder)
-                            except: pass
-                else:
-                    archive_path = os.path.join("data", "archives", os.path.basename(path_val))
-                    if os.path.exists(archive_path):
-                        try:
-                            with open(archive_path, "r", encoding="utf-8") as f:
-                                file_content = f.read()
-                            img_pattern = re.compile(r"src=[\"\'\']/archives/images/([^\"\'\']+)[\"\'\']")
-                            for img_name in img_pattern.findall(file_content):
-                                img_path = os.path.join("data", "archives", "images", img_name)
-                                if os.path.exists(img_path):
-                                    os.remove(img_path)
-                            os.remove(archive_path)
-                        except Exception as e:
-                            pass
         retry_write(_delete)
         return jsonify({"status": "deleted"})
     data = request.json
@@ -411,238 +348,6 @@ def run_background_enrichment(link_id, url, raw_text=None, html_content=""):
             summary = ""
             tags = "uncategorized"
             
-        archive_path = ""
-        if html_content and 'youtube.com' not in url.lower() and 'youtu.be' not in url.lower():
-            try:
-                import os
-                import uuid
-                from urllib.parse import urljoin
-                from bs4 import BeautifulSoup
-                import requests
-                from PIL import Image
-                # import pillow_avif # removed to avoid container rebuild
-                
-                soup = BeautifulSoup(html_content, "html.parser")
-                archive_name = f"archive_{link_id}"
-                specific_archive_dir = os.path.join("data", "archives", archive_name)
-                os.makedirs(specific_archive_dir, exist_ok=True)
-                
-                # --- ADVANCED PYTHON READABILITY ---
-                import os
-                import uuid
-                import re
-                from urllib.parse import urljoin
-                from bs4 import BeautifulSoup
-                import requests
-                from PIL import Image
-                
-                soup = BeautifulSoup(html_content, "html.parser")
-                archive_name = f"archive_{link_id}"
-                specific_archive_dir = os.path.join("data", "archives", archive_name)
-                os.makedirs(specific_archive_dir, exist_ok=True)
-                
-                # 1. Decompose absolute junk
-                for junk in soup(['script', 'style', 'link', 'meta', 'nav', 'footer', 'aside', 'header', 'iframe', 'svg', 'form', 'button', 'input', 'dialog']):
-                    junk.decompose()
-                
-                # 2. Pick a broad container so we don't lose images
-                main_node = soup.find('article') or soup.find('main') or soup.find(id=re.compile(r'content|main|article', re.I)) or soup.body or soup
-                if main_node and len(main_node.get_text(strip=True)) < 50:
-                    main_node = soup.body
-                    
-                # 3. Clean up the extracted main node
-                for tag in main_node.find_all(True):
-                    # Remove all styling attributes to force clean layout
-                    for attr in ['class', 'id', 'style', 'width', 'height', 'bgcolor', 'color']:
-                        if tag.has_attr(attr): del tag[attr]
-                
-                # 4. Remove empty structural tags and UI spam (like "View comments 13")
-                for tag in main_node.find_all(True):
-                    if tag.name in ['img', 'figure', 'picture', 'video', 'source']:
-                        continue
-                    txt = tag.get_text(strip=True).lower()
-                    
-                    # Remove tiny UI spam nodes
-                    if len(txt) < 100:
-                        if re.search(r'(view comments|comments|share this|tweet|subscribe|newsletter|follow us|read more|advertisement|sign up)', txt):
-                            tag.decompose()
-                            continue
-                        if txt.isdigit(): # Random numbers like "144" from comment counts
-                            tag.decompose()
-                            continue
-                
-                # Remove empty containers
-                for tag in main_node.find_all(['div', 'span', 'p', 'a', 'ul', 'li', 'section']):
-                    if len(tag.get_text(strip=True)) == 0 and not tag.find(['img', 'picture', 'video']):
-                        tag.decompose()
-
-                # 5. Process remaining images
-                def get_best_image_url(img_tag):
-                    if img_tag.parent and img_tag.parent.name == 'picture':
-                        for source in img_tag.parent.find_all('source'):
-                            for attr in ['data-srcset', 'srcset', 'src']:
-                                if source.get(attr):
-                                    url = source.get(attr).split(',')[-1].strip().split(' ')[0]
-                                    if url and not url.startswith('data:'): return url
-                    for attr in ['data-src', 'data-lazy-src', 'data-original', 'src']:
-                        if img_tag.get(attr) and not img_tag.get(attr).startswith('data:'):
-                            return img_tag.get(attr)
-                    for attr in ['data-srcset', 'srcset']:
-                        if img_tag.get(attr):
-                            url = img_tag.get(attr).split(',')[-1].strip().split(' ')[0]
-                            if url and not url.startswith('data:'): return url
-                    return None
-
-                for img in main_node.find_all('img'):
-                    src = get_best_image_url(img)
-                    if not src: 
-                        img.decompose()
-                        continue
-                    
-                    img_url = urljoin(url, src)
-                    try:
-                        res = requests.get(img_url, stream=True, timeout=5, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36", 'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8'})
-                        if res.status_code == 200:
-                            img_id = str(uuid.uuid4())[:8] + ".webp"
-                            local_img_path = os.path.join(specific_archive_dir, img_id)
-                            
-                            i = Image.open(res.raw)
-                            # Filter out tiny icons or tracking pixels
-                            if i.width < 150 or i.height < 100:
-                                img.decompose()
-                                continue
-                                
-                            # Downscale oversized images to optimal reading width (max 900px)
-                            max_dim = 900
-                            if i.width > max_dim or i.height > max_dim:
-                                i.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
-                                
-                            if i.mode != 'RGB': 
-                                i = i.convert('RGB')
-                            i.save(local_img_path, format='WEBP', quality=65, method=6)
-                            
-                            img.attrs = {}
-                            img['src'] = f"/archives/{archive_name}/{img_id}"
-                        else:
-                            img['src'] = img_url
-                    except Exception as e:
-                        img['src'] = img_url
-                        
-                page_title = soup.title.string if soup.title else url
-                
-                html_filepath = os.path.join(specific_archive_dir, "index.html")
-                
-                # Final aggressive cleanup of empty tags and double spacing
-                for tag in main_node.find_all(['p', 'div', 'span', 'section']):
-                    if not tag.get_text(strip=True) and not tag.find(['img', 'picture', 'video', 'iframe']):
-                        tag.decompose()
-                
-                # Remove consecutive <br> tags
-                for br in main_node.find_all('br'):
-                    next_s = br.next_sibling
-                    while next_s and isinstance(next_s, str) and not next_s.strip():
-                        next_s = next_s.next_sibling
-                    if next_s and next_s.name == 'br':
-                        next_s.decompose()
-
-                reader_html = f"""<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Archived: {page_title}</title>
-    <style>
-        :root {{
-            --bg: #121212;
-            --text: #e0e0e0;
-            --muted: #888888;
-            --link: #4fd1c5;
-            --border: #333333;
-        }}
-        body {{
-            background-color: var(--bg);
-            color: var(--text);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            line-height: 1.8;
-            margin: 0;
-            padding: 0;
-            font-size: 19px;
-        }}
-        .reader-container {{
-            max-width: 760px;
-            margin: 0 auto;
-            padding: 50px 20px;
-        }}
-        .reader-header {{
-            margin-bottom: 50px;
-            padding-bottom: 30px;
-            border-bottom: 1px solid var(--border);
-            text-align: center;
-        }}
-        .reader-header h1 {{
-            font-size: 36px;
-            margin-bottom: 15px;
-            line-height: 1.2;
-            font-weight: 800;
-        }}
-        .reader-header .meta {{
-            color: var(--muted);
-            font-size: 15px;
-        }}
-        .reader-header a {{
-            color: var(--link);
-            text-decoration: none;
-        }}
-        .reader-content {{
-            font-size: 19px;
-        }}
-        .reader-content *:empty:not(img):not(br):not(hr) {{
-            display: none !important;
-        }}
-        .reader-content img {{
-            display: block;
-            max-width: 100%;
-            height: auto;
-            border-radius: 8px;
-            margin: 40px auto;
-        }}
-        .reader-content a {{ color: var(--link); text-decoration: underline; }}
-        .reader-content p {{ margin-bottom: 25px; }}
-        .reader-content h1, .reader-content h2, .reader-content h3 {{ margin-top: 50px; margin-bottom: 20px; font-weight: 700; }}
-        .reader-content blockquote {{
-            border-left: 4px solid var(--border);
-            padding-left: 20px;
-            color: var(--muted);
-            margin: 30px 0;
-            font-style: italic;
-        }}
-        .reader-content ul, .reader-content ol {{ margin-bottom: 25px; padding-left: 30px; }}
-        .reader-content li {{ margin-bottom: 10px; }}
-    </style>
-</head>
-<body>
-    <div class="reader-container">
-        <div class="reader-header">
-            <h1>{page_title}</h1>
-            <div class="meta">
-                Archived from <a href="{url}" target="_blank">{url}</a>
-            </div>
-        </div>
-        <div class="reader-content">
-            {str(main_node)}
-        </div>
-    </div>
-</body>
-</html>"""
-                with open(html_filepath, "w", encoding="utf-8") as f:
-                    f.write(reader_html)
-                    
-                archive_path = f"/archives/{archive_name}/index.html"
-            except Exception as e:
-                logger.error(f"Archiving failed: {e}")
-                with open("error.txt", "w") as err_file:
-                    err_file.write(str(e))
-
         def _update():
             import sqlite3
             from config import Config
@@ -650,7 +355,7 @@ def run_background_enrichment(link_id, url, raw_text=None, html_content=""):
             try:
                 current = c.execute("SELECT description, tags FROM links WHERE id = ?", (link_id,)).fetchone()
                 if current:
-                    c.execute("UPDATE links SET description = ?, tags = ?, is_read = 1, archive_path = ?, full_text = ? WHERE id = ?", (summary, tags, archive_path, full_article_text or text, link_id))
+                    c.execute("UPDATE links SET description = ?, tags = ?, is_read = 1, full_text = ? WHERE id = ?", (summary, tags, full_article_text or text, link_id))
                 c.commit()
             finally:
                 c.close()
@@ -674,12 +379,6 @@ def ai_enrich_link(link_id):
     link_data = conn.execute("SELECT description, tags FROM links WHERE id = ?", (link_id,)).fetchone()
     return jsonify({"status": "processing"})
 
-
-@links_bp.route("/archives/<path:filename>")
-def serve_archive(filename):
-    import os
-    from flask import send_from_directory
-    return send_from_directory(os.path.join('data', 'archives'), filename)
 
 @links_bp.route("/api/debug-path", methods=["GET"])
 def debug_path():
@@ -1016,7 +715,7 @@ def auto_log_link():
         if existing:
             return existing[0], False
             
-        conn.execute("INSERT INTO links (url, title, favicon, image_url, is_read, archive_path, date_added) VALUES (?, ?, ?, ?, 0, '', datetime('now'))", (url, title, favicon, image_url))
+        conn.execute("INSERT INTO links (url, title, favicon, image_url, is_read, date_added) VALUES (?, ?, ?, ?, 0, datetime('now'))", (url, title, favicon, image_url))
         conn.commit()
         return conn.execute("SELECT last_insert_rowid()").fetchone()[0], True
         
@@ -1450,16 +1149,6 @@ def api_find_mirrors():
     mirrors = find_link_mirrors(url, title)
     return jsonify({"status": "success", "mirrors": mirrors})
 
-@links_bp.route("/api/links/<int:link_id>/archive", methods=["POST"])
-def archive_link(link_id):
-    is_read = (request.json or {}).get("is_read", 1)
-    def _archive():
-        conn = get_db()
-        conn.execute("UPDATE links SET is_read = ? WHERE id = ?", (is_read, link_id))
-        conn.commit()
-    retry_write(_archive)
-    return jsonify({"status": "status_changed"})
-
 @links_bp.route("/save")
 def save_via_get():
     url = request.args.get("url")
@@ -1559,7 +1248,7 @@ def get_timeline():
     conn.row_factory = sqlite3.Row
     # Group links by date (YYYY-MM-DD)
     # We only want read links
-    rows = conn.execute("SELECT id, title, description, url, tags, image_url, favicon, archive_path, date(date_added) as dte, date_added FROM links WHERE is_read = 1 ORDER BY date_added DESC").fetchall()
+    rows = conn.execute("SELECT id, title, description, url, tags, image_url, favicon, date(date_added) as dte, date_added FROM links WHERE is_read = 1 ORDER BY date_added DESC").fetchall()
     
     timeline = {}
     for r in rows:
@@ -1574,7 +1263,6 @@ def get_timeline():
             "tags": r["tags"],
             "image_url": r["image_url"],
             "favicon": r["favicon"],
-            "archive_path": r["archive_path"] if "archive_path" in r.keys() else "",
             "date_added": r["date_added"]
         })
     return jsonify(timeline)

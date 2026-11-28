@@ -7,8 +7,7 @@ from config import Config
 logger = logging.getLogger(__name__)
 from services.backup import (
     get_backup_config, save_backup_config, create_auto_backup, list_auto_backups,
-    restore_backup, clean_orphaned_archives, get_archives_storage_stats,
-    optimize_existing_archives, prune_aged_archive_images
+    restore_backup
 )
 
 from services.nuke import nuke_system_data
@@ -56,36 +55,6 @@ def auto_backup_config():
         save_backup_config(enabled, frequency, retention_val, retention_unit, include_archives)
         return jsonify({"status": "success", "config": get_backup_config()})
     return jsonify(get_backup_config())
-
-@admin_bp.route("/api/admin/archives/stats")
-def admin_archives_stats():
-    return jsonify(get_archives_storage_stats())
-
-@admin_bp.route("/api/admin/archives/clean", methods=["POST"])
-def admin_clean_archives():
-    try:
-        res = clean_orphaned_archives()
-        return jsonify({"status": "success", "result": res})
-    except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500
-
-@admin_bp.route("/api/admin/archives/optimize", methods=["POST"])
-def admin_optimize_archives():
-    try:
-        res = optimize_existing_archives()
-        return jsonify({"status": "success", "result": res})
-    except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500
-
-@admin_bp.route("/api/admin/archives/prune-images", methods=["POST"])
-def admin_prune_images():
-    try:
-        data = request.json or {}
-        days_old = int(data.get("days_old", 60))
-        res = prune_aged_archive_images(days_old=days_old)
-        return jsonify({"status": "success", "result": res})
-    except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500
 
 @admin_bp.route("/api/admin/denied-urls", methods=["GET"])
 def admin_get_denied_urls():
