@@ -1,7 +1,12 @@
-const CACHE_NAME = 'linkforge-cache-v2.4.11';
+const CACHE_NAME = 'linkforge-cache-v2.4.12';
 const STATIC_ASSETS = [
     '/',
     '/static/manifest.json',
+    '/static/themes/linkforge-themes.css?v=2.4.12',
+    '/static/themes/assets/aurora-bg.svg',
+    '/static/themes/assets/dark-spectrum-bg.svg',
+    '/static/themes/assets/sunset-glass-bg.svg',
+    '/static/themes/assets/arctic-mist-bg.svg',
     'https://cdn.tailwindcss.com?plugins=typography',
     'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css',
     'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',

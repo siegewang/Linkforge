@@ -41,6 +41,28 @@
 
 <div class="space-y-4 max-w-4xl">
 
+    <!-- 0. Appearance & Theme -->
+    <div class="bg-gradient-to-br from-zinc-900/90 to-zinc-950/90 p-6 rounded-3xl border border-cyan-500/30 shadow-[0_0_25px_rgba(6,182,212,0.1)] relative overflow-hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 text-xl flex-shrink-0 mt-0.5">
+                    <i class="fa-solid fa-palette"></i>
+                </div>
+                <div>
+                    <h2 class="text-lg font-bold text-zinc-100">Interface Theme</h2>
+                    <p class="text-zinc-400 text-xs mt-1">Choose a visual style for all LinkForge pages. Also available in the bottom-left corner.</p>
+                </div>
+            </div>
+            <select id="settings-theme-select" onchange="window.setLinkForgeTheme(this.value)" class="px-4 py-2.5 bg-zinc-900 border border-zinc-700 rounded-xl text-sm text-zinc-100 focus:outline-none focus:border-cyan-500 cursor-pointer">
+                <option value="aurora-light">Aurora Light</option>
+                <option value="dark-spectrum">Dark Spectrum</option>
+                <option value="sunset-glass">Sunset Glass</option>
+                <option value="minimal-mist">Minimal Mist</option>
+                <option value="classic-dark">Classic Dark</option>
+            </select>
+        </div>
+    </div>
+
     <!-- 1. Master Automation Switch -->
     <div class="bg-gradient-to-br from-zinc-900/90 to-zinc-950/90 p-6 rounded-3xl border border-cyan-500/30 shadow-[0_0_25px_rgba(6,182,212,0.1)] relative overflow-hidden">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -533,5 +555,9 @@
     }
 
     loadSettings();
+    const settingsThemeSel = document.getElementById('settings-theme-select');
+    if (settingsThemeSel) {
+        settingsThemeSel.value = document.documentElement.getAttribute('data-theme') || localStorage.getItem('linkforge_theme') || 'dark-spectrum';
+    }
 </script>
 {% endblock %}

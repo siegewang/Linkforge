@@ -1,0 +1,371 @@
+/* LinkForge Theme System — Adapted from LinkForge Gemini Handover Kit
+   Themes: aurora-light, dark-spectrum, sunset-glass, minimal-mist, classic-dark */
+
+:root {
+    --lf-radius-xl: 24px;
+    --lf-radius-lg: 18px;
+    --lf-radius-md: 13px;
+    --lf-space: 16px;
+    --lf-border: rgba(255, 255, 255, 0.16);
+    --lf-shadow: 0 16px 42px rgba(0, 0, 0, 0.16);
+    --lf-shadow-raised: 0 22px 48px rgba(0, 0, 0, 0.22);
+    --lf-blur: 18px;
+}
+
+/* 1. Aurora Light — luminous blue/violet, frosted surfaces, soft sculpted depth */
+:root[data-theme="aurora-light"],
+body[data-theme="aurora-light"] {
+    color-scheme: light;
+    --lf-bg: #dcecff;
+    --lf-text: #14284c;
+    --lf-muted: #526987;
+    --lf-accent: #087eff;
+    --lf-accent-border: rgba(8, 126, 255, 0.55);
+    --lf-border: rgba(255, 255, 255, 0.76);
+    --lf-sidebar-bg: rgba(234, 244, 255, 0.82);
+    --lf-topbar-bg: linear-gradient(120deg, rgba(255, 255, 255, 0.83), rgba(174, 210, 255, 0.56));
+    --lf-panel-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(194, 221, 255, 0.52));
+    --lf-tile-bg: rgba(255, 255, 255, 0.52);
+    --lf-input-bg: rgba(255, 255, 255, 0.72);
+    --lf-active-bg: linear-gradient(110deg, #168bff, #7a8cff);
+    --lf-active-text: #ffffff;
+    --lf-button-bg: rgba(255, 255, 255, 0.65);
+    --lf-backdrop: url("/static/themes/assets/aurora-bg.svg");
+    --lf-shadow: 0 16px 40px rgba(47, 100, 170, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    --lf-shadow-raised: 0 22px 48px rgba(47, 100, 170, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --lf-blur: 22px;
+}
+
+/* 2. Dark Spectrum — cinematic navy, selective cyan/violet light, no blanket neon */
+:root[data-theme="dark-spectrum"],
+body[data-theme="dark-spectrum"] {
+    color-scheme: dark;
+    --lf-bg: #050b1a;
+    --lf-text: #f1f7ff;
+    --lf-muted: #9aabc8;
+    --lf-accent: #32e6ff;
+    --lf-accent-border: rgba(50, 230, 255, 0.6);
+    --lf-border: rgba(109, 173, 255, 0.2);
+    --lf-sidebar-bg: rgba(3, 10, 27, 0.88);
+    --lf-topbar-bg: linear-gradient(120deg, rgba(10, 26, 54, 0.9), rgba(13, 34, 69, 0.72));
+    --lf-panel-bg: linear-gradient(145deg, rgba(10, 29, 58, 0.9), rgba(13, 17, 47, 0.85));
+    --lf-tile-bg: linear-gradient(145deg, rgba(20, 44, 75, 0.76), rgba(10, 18, 39, 0.78));
+    --lf-input-bg: rgba(4, 13, 31, 0.78);
+    --lf-active-bg: linear-gradient(100deg, rgba(0, 207, 255, 0.28), rgba(86, 72, 255, 0.25));
+    --lf-active-text: #ffffff;
+    --lf-button-bg: rgba(14, 35, 67, 0.84);
+    --lf-backdrop: url("/static/themes/assets/dark-spectrum-bg.svg");
+    --lf-shadow: 0 18px 44px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(146, 205, 255, 0.08);
+    --lf-shadow-raised: 0 22px 52px rgba(0, 0, 0, 0.48), 0 0 22px rgba(0, 198, 255, 0.09);
+    --lf-blur: 20px;
+}
+
+/* 3. Sunset Glass — warm amber, coral and plum, balanced by deep ink surfaces */
+:root[data-theme="sunset-glass"],
+body[data-theme="sunset-glass"] {
+    color-scheme: dark;
+    --lf-bg: #17101b;
+    --lf-text: #fff5ed;
+    --lf-muted: #d4b8b0;
+    --lf-accent: #ffb52e;
+    --lf-accent-border: rgba(255, 174, 49, 0.65);
+    --lf-border: rgba(255, 224, 191, 0.2);
+    --lf-sidebar-bg: rgba(25, 14, 27, 0.88);
+    --lf-topbar-bg: linear-gradient(112deg, rgba(48, 37, 58, 0.93), rgba(116, 50, 46, 0.78) 65%, rgba(241, 130, 35, 0.56));
+    --lf-panel-bg: linear-gradient(135deg, rgba(48, 40, 54, 0.88), rgba(53, 29, 43, 0.85));
+    --lf-tile-bg: linear-gradient(135deg, rgba(80, 61, 67, 0.66), rgba(35, 28, 44, 0.72));
+    --lf-input-bg: rgba(35, 25, 39, 0.8);
+    --lf-active-bg: linear-gradient(105deg, #ffbd35, #ff743d 58%, #d64b78);
+    --lf-active-text: #24131a;
+    --lf-button-bg: rgba(75, 49, 56, 0.72);
+    --lf-backdrop: url("/static/themes/assets/sunset-glass-bg.svg");
+    --lf-shadow: 0 18px 44px rgba(12, 5, 12, 0.3), inset 0 1px 0 rgba(255, 231, 207, 0.1);
+    --lf-shadow-raised: 0 24px 50px rgba(8, 4, 10, 0.42), 0 8px 28px rgba(255, 119, 55, 0.1);
+    --lf-blur: 18px;
+}
+
+/* 4. Minimal Mist — calm arctic whites, restrained blue, quiet surface depth */
+:root[data-theme="minimal-mist"],
+body[data-theme="minimal-mist"] {
+    color-scheme: light;
+    --lf-bg: #eaf3fb;
+    --lf-text: #182e4c;
+    --lf-muted: #60758e;
+    --lf-accent: #0879dc;
+    --lf-accent-border: rgba(8, 121, 220, 0.48);
+    --lf-border: rgba(255, 255, 255, 0.88);
+    --lf-sidebar-bg: rgba(245, 250, 255, 0.86);
+    --lf-topbar-bg: rgba(255, 255, 255, 0.8);
+    --lf-panel-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.9), rgba(226, 239, 250, 0.78));
+    --lf-tile-bg: rgba(255, 255, 255, 0.72);
+    --lf-input-bg: rgba(255, 255, 255, 0.88);
+    --lf-active-bg: linear-gradient(100deg, #1689ef, #5bb8f7);
+    --lf-active-text: #ffffff;
+    --lf-button-bg: rgba(255, 255, 255, 0.78);
+    --lf-backdrop: url("/static/themes/assets/arctic-mist-bg.svg");
+    --lf-shadow: 0 12px 32px rgba(43, 81, 122, 0.1), inset 0 1px 0 #ffffff;
+    --lf-shadow-raised: 0 18px 38px rgba(43, 81, 122, 0.17), inset 0 1px 0 #ffffff;
+    --lf-blur: 18px;
+}
+
+/* --- Shared Theme Surface Mapping for All LinkForge Pages --- */
+html[data-theme]:not([data-theme="classic-dark"]) body {
+    min-height: 100vh;
+    color: var(--lf-text);
+    background-color: var(--lf-bg);
+    background-image: var(--lf-backdrop);
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+html[data-theme]:not([data-theme="classic-dark"]) .hex-bg {
+    display: none;
+}
+
+/* Sidebar Panel & Navigation */
+html[data-theme]:not([data-theme="classic-dark"]) aside > div.sticky {
+    background: var(--lf-sidebar-bg);
+    border: 1px solid var(--lf-border);
+    border-radius: var(--lf-radius-xl);
+    padding: 1.25rem;
+    box-shadow: var(--lf-shadow);
+    backdrop-filter: blur(var(--lf-blur));
+    -webkit-backdrop-filter: blur(var(--lf-blur));
+}
+
+html[data-theme]:not([data-theme="classic-dark"]) aside nav a,
+html[data-theme]:not([data-theme="classic-dark"]) aside nav button[onclick="openAskLibraryModal()"] {
+    background: var(--lf-tile-bg) !important;
+    border-color: var(--lf-border) !important;
+    color: var(--lf-text) !important;
+    border-radius: var(--lf-radius-md) !important;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+html[data-theme]:not([data-theme="classic-dark"]) aside nav a:hover,
+html[data-theme]:not([data-theme="classic-dark"]) aside nav button[onclick="openAskLibraryModal()"]:hover {
+    border-color: var(--lf-accent-border) !important;
+    box-shadow: var(--lf-shadow-raised);
+}
+
+html[data-theme]:not([data-theme="classic-dark"]) aside nav a.bg-zinc-800 {
+    background: var(--lf-active-bg) !important;
+    color: var(--lf-active-text) !important;
+    border-color: transparent !important;
+    box-shadow: var(--lf-shadow);
+    font-weight: 600;
+}
+
+html[data-theme]:not([data-theme="classic-dark"]) aside nav a.bg-zinc-800,
+html[data-theme]:not([data-theme="classic-dark"]) aside nav a.bg-zinc-800 span,
+html[data-theme]:not([data-theme="classic-dark"]) aside nav a.bg-zinc-800 i {
+    color: var(--lf-active-text) !important;
+}
+
+/* Mobile Bottom Navigation */
+html[data-theme]:not([data-theme="classic-dark"]) #mobile-bottom-nav {
+    background: var(--lf-sidebar-bg) !important;
+    border-top-color: var(--lf-border) !important;
+    backdrop-filter: blur(var(--lf-blur));
+    -webkit-backdrop-filter: blur(var(--lf-blur));
+}
+
+/* Homepage: Most Visited Links Bar */
+html[data-theme]:not([data-theme="classic-dark"]) #top-links-container > div {
+    background: var(--lf-topbar-bg) !important;
+    border-color: var(--lf-border) !important;
+    border-radius: var(--lf-radius-xl) !important;
+    box-shadow: var(--lf-shadow) !important;
+    backdrop-filter: blur(var(--lf-blur));
+    -webkit-backdrop-filter: blur(var(--lf-blur));
+}
+
+html[data-theme]:not([data-theme="classic-dark"]) #top-links-container a {
+    background: var(--lf-tile-bg) !important;
+    border-color: var(--lf-border) !important;
+    border-radius: var(--lf-radius-lg) !important;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+html[data-theme]:not([data-theme="classic-dark"]) #top-links-container a:hover {
+    transform: translateY(-2px);
+    border-color: var(--lf-accent-border) !important;
+    box-shadow: var(--lf-shadow-raised) !important;
+}
+
+/* Homepage: Bookmark Groups & Service Tiles */
+html[data-theme]:not([data-theme="classic-dark"]) .group-section {
+    background: var(--lf-panel-bg) !important;
+    border-color: var(--lf-border) !important;
+    border-radius: var(--lf-radius-xl) !important;
+    box-shadow: var(--lf-shadow) !important;
+    backdrop-filter: blur(var(--lf-blur));
+    -webkit-backdrop-filter: blur(var(--lf-blur));
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+html[data-theme]:not([data-theme="classic-dark"]) .group-section:hover {
+    border-color: var(--lf-accent-border) !important;
+    box-shadow: var(--lf-shadow-raised) !important;
+}
+
+html[data-theme]:not([data-theme="classic-dark"]) .group-items-grid a.card-hover {
+    background: var(--lf-tile-bg) !important;
+    border-color: var(--lf-border) !important;
+    border-radius: var(--lf-radius-lg) !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+html[data-theme]:not([data-theme="classic-dark"]) .group-items-grid a.card-hover:hover {
+    transform: translateY(-2px) scale(1.03);
+    border-color: var(--lf-accent-border) !important;
+    box-shadow: var(--lf-shadow-raised) !important;
+}
+
+/* Add Group & Secondary Buttons */
+html[data-theme]:not([data-theme="classic-dark"]) button[onclick="showAddGroupModal()"] {
+    background: var(--lf-button-bg) !important;
+    color: var(--lf-text) !important;
+    border-color: var(--lf-border) !important;
+    border-radius: 999px !important;
+    backdrop-filter: blur(12px);
+}
+
+html[data-theme]:not([data-theme="classic-dark"]) button[onclick="showAddGroupModal()"]:hover {
+    border-color: var(--lf-accent-border) !important;
+    box-shadow: var(--lf-shadow);
+}
+
+/* Global Panels, Cards & Modals Across All Pages */
+html[data-theme]:not([data-theme="classic-dark"]) .lf-panel,
+html[data-theme]:not([data-theme="classic-dark"]) .lf-agenda,
+html[data-theme]:not([data-theme="classic-dark"]) main .bg-zinc-900\/30,
+html[data-theme]:not([data-theme="classic-dark"]) main .bg-zinc-900\/40,
+html[data-theme]:not([data-theme="classic-dark"]) main .bg-zinc-900\/50,
+html[data-theme]:not([data-theme="classic-dark"]) main .bg-zinc-900\/60,
+html[data-theme]:not([data-theme="classic-dark"]) main .bg-zinc-950\/60,
+html[data-theme]:not([data-theme="classic-dark"]) main .bg-zinc-950\/80 {
+    background: var(--lf-panel-bg) !important;
+    border-color: var(--lf-border) !important;
+    box-shadow: var(--lf-shadow);
+    backdrop-filter: blur(var(--lf-blur));
+    -webkit-backdrop-filter: blur(var(--lf-blur));
+}
+
+html[data-theme]:not([data-theme="classic-dark"]) main .bg-zinc-900\/80,
+html[data-theme]:not([data-theme="classic-dark"]) main .bg-zinc-900\/90,
+html[data-theme]:not([data-theme="classic-dark"]) main .bg-zinc-900,
+html[data-theme]:not([data-theme="classic-dark"]) .bg-\[\#0d0e12\] {
+    background: var(--lf-tile-bg) !important;
+    border-color: var(--lf-border) !important;
+    backdrop-filter: blur(var(--lf-blur));
+    -webkit-backdrop-filter: blur(var(--lf-blur));
+}
+
+/* Form Inputs & Controls */
+html[data-theme]:not([data-theme="classic-dark"]) main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html[data-theme]:not([data-theme="classic-dark"]) main textarea,
+html[data-theme]:not([data-theme="classic-dark"]) main select {
+    background: var(--lf-input-bg) !important;
+    color: var(--lf-text) !important;
+    border-color: var(--lf-border) !important;
+}
+
+/* Light Themes Typography Contrast (aurora-light & minimal-mist) */
+html[data-theme="aurora-light"] h1,
+html[data-theme="aurora-light"] h2,
+html[data-theme="aurora-light"] h3,
+html[data-theme="aurora-light"] h4,
+html[data-theme="aurora-light"] .text-white,
+html[data-theme="aurora-light"] .text-zinc-100,
+html[data-theme="aurora-light"] .text-zinc-200,
+html[data-theme="aurora-light"] .text-zinc-300,
+html[data-theme="minimal-mist"] h1,
+html[data-theme="minimal-mist"] h2,
+html[data-theme="minimal-mist"] h3,
+html[data-theme="minimal-mist"] h4,
+html[data-theme="minimal-mist"] .text-white,
+html[data-theme="minimal-mist"] .text-zinc-100,
+html[data-theme="minimal-mist"] .text-zinc-200,
+html[data-theme="minimal-mist"] .text-zinc-300 {
+    color: var(--lf-text) !important;
+}
+
+html[data-theme="aurora-light"] .text-zinc-400,
+html[data-theme="aurora-light"] .text-zinc-500,
+html[data-theme="aurora-light"] .text-zinc-600,
+html[data-theme="minimal-mist"] .text-zinc-400,
+html[data-theme="minimal-mist"] .text-zinc-500,
+html[data-theme="minimal-mist"] .text-zinc-600 {
+    color: var(--lf-muted) !important;
+}
+
+/* Preserve readable white text on solid/gradient colored action buttons in light themes */
+html[data-theme="aurora-light"] button[class*="bg-gradient-to-"],
+html[data-theme="aurora-light"] a[class*="bg-gradient-to-"],
+html[data-theme="aurora-light"] button[class*="bg-cyan-6"],
+html[data-theme="aurora-light"] button[class*="bg-emerald-6"],
+html[data-theme="aurora-light"] button[class*="bg-purple-6"],
+html[data-theme="aurora-light"] button[class*="bg-rose-6"],
+html[data-theme="aurora-light"] button[class*="bg-indigo-6"],
+html[data-theme="minimal-mist"] button[class*="bg-gradient-to-"],
+html[data-theme="minimal-mist"] a[class*="bg-gradient-to-"],
+html[data-theme="minimal-mist"] button[class*="bg-cyan-6"],
+html[data-theme="minimal-mist"] button[class*="bg-emerald-6"],
+html[data-theme="minimal-mist"] button[class*="bg-purple-6"],
+html[data-theme="minimal-mist"] button[class*="bg-rose-6"],
+html[data-theme="minimal-mist"] button[class*="bg-indigo-6"] {
+    color: #ffffff !important;
+}
+
+/* Light Theme Floating Theme Selector */
+html[data-theme="aurora-light"] #theme-selector-widget > button,
+html[data-theme="aurora-light"] #theme-menu,
+html[data-theme="minimal-mist"] #theme-selector-widget > button,
+html[data-theme="minimal-mist"] #theme-menu {
+    background: var(--lf-sidebar-bg) !important;
+    border-color: var(--lf-border) !important;
+    color: var(--lf-text) !important;
+    box-shadow: var(--lf-shadow);
+}
+
+html[data-theme="aurora-light"] #theme-menu button,
+html[data-theme="minimal-mist"] #theme-menu button {
+    color: var(--lf-text) !important;
+}
+
+html[data-theme="aurora-light"] #theme-menu button:hover,
+html[data-theme="minimal-mist"] #theme-menu button:hover {
+    background: rgba(8, 126, 255, 0.12) !important;
+}
+
+/* Dark Themes Typography Polish */
+html[data-theme="dark-spectrum"] .text-zinc-400,
+html[data-theme="dark-spectrum"] .text-zinc-500,
+html[data-theme="sunset-glass"] .text-zinc-400,
+html[data-theme="sunset-glass"] .text-zinc-500 {
+    color: var(--lf-muted) !important;
+}
+
+/* Focus & Accessibility */
+:where(button, a, input, [tabindex]):focus-visible {
+    outline: 2px solid var(--lf-accent, #06b6d4);
+    outline-offset: 2px;
+}
+
+@media (hover: none) {
+    .group-items-grid a.card-hover:hover,
+    #top-links-container a:hover {
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}
