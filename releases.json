@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.4.2",
+    "date": "2026-11-28",
+    "is_major": false,
+    "title": "HTML Archive Removal",
+    "highlights": [],
+    "fixes": [
+      "Removed the HTML page archiving feature and archive UI/endpoints while preserving full-text scraping, AI summaries, and AI tags."
+    ]
+  },
+  {
     "version": "2.4.1",
     "date": "2026-11-26",
     "is_major": false,
