@@ -243,13 +243,13 @@ def api_homepage_bookmarks():
     conn = get_db()
     conn.execute("CREATE TABLE IF NOT EXISTS homepage_groups (name TEXT PRIMARY KEY, display_order INTEGER DEFAULT 999)")
     
-    # Ensure all groups from bookmarks exist in homepage_groups
-    conn.execute("INSERT OR IGNORE INTO homepage_groups (name) SELECT DISTINCT group_name FROM homepage_bookmarks")
+    # Ensure all user-facing groups from bookmarks exist in homepage_groups (exclude __new_links__)
+    conn.execute("INSERT OR IGNORE INTO homepage_groups (name) SELECT DISTINCT group_name FROM homepage_bookmarks WHERE group_name != '__new_links__'")
     conn.commit()
     
     # Get all distinct groups ordered by display_order
     groups = {}
-    group_rows = conn.execute("SELECT name FROM homepage_groups ORDER BY display_order ASC, name ASC").fetchall()
+    group_rows = conn.execute("SELECT name FROM homepage_groups WHERE name != '__new_links__' ORDER BY display_order ASC, name ASC").fetchall()
     
     for row in group_rows:
         groups[row[0]] = []
@@ -281,15 +281,30 @@ def api_homepage_bookmarks():
     
     return jsonify(result)
 
+@dashboard_bp.route("/api/homepage-new-links")
+def api_homepage_new_links():
+    """Returns newly pinned homepage bookmarks waiting to be categorized by the user."""
+    conn = get_db()
+    conn.row_factory = sqlite3.Row
+    rows = conn.execute("""
+        SELECT hb.id as hb_id, hb.group_name, hb.display_order,
+               l.id, l.url, l.title, l.favicon, l.tags, l.description, l.image_url, l.click_count
+        FROM homepage_bookmarks hb
+        JOIN links l ON hb.link_id = l.id
+        WHERE hb.group_name = '__new_links__'
+        ORDER BY hb.date_added DESC, hb.id DESC
+    """).fetchall()
+    return jsonify([dict(r) for r in rows])
+
 @dashboard_bp.route("/api/homepage-groups")
 def api_homepage_groups():
     """Returns list of unique homepage group names."""
     conn = get_db()
     conn.execute("CREATE TABLE IF NOT EXISTS homepage_groups (name TEXT PRIMARY KEY, display_order INTEGER DEFAULT 999)")
-    conn.execute("INSERT OR IGNORE INTO homepage_groups (name) SELECT DISTINCT group_name FROM homepage_bookmarks")
+    conn.execute("INSERT OR IGNORE INTO homepage_groups (name) SELECT DISTINCT group_name FROM homepage_bookmarks WHERE group_name != '__new_links__'")
     conn.commit()
     
-    rows = conn.execute("SELECT name FROM homepage_groups ORDER BY display_order ASC, name ASC").fetchall()
+    rows = conn.execute("SELECT name FROM homepage_groups WHERE name != '__new_links__' ORDER BY display_order ASC, name ASC").fetchall()
     groups = [r[0] for r in rows]
     if not groups:
         groups = ["Ungrouped"]

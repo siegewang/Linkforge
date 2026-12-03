@@ -32,7 +32,7 @@
     </script>
     <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="/static/themes/linkforge-themes.css?v=2.4.12">
+    <link rel="stylesheet" href="/static/themes/linkforge-themes.css?v=2.4.13">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         body { 
@@ -176,6 +176,29 @@
                         </div>
                     </div>
                 </nav>
+
+                {% if active_page == 'home' %}
+                <div id="new-links-panel"
+                     class="bg-zinc-900/40 border border-zinc-800/60 rounded-2xl p-3.5 transition-colors duration-150"
+                     data-raw-group="__new_links__"
+                     ondragover="if(window.handleHomepageDragOver) window.handleHomepageDragOver(event)"
+                     ondragenter="if(window.handleNewLinksDragEnter) window.handleNewLinksDragEnter(event)"
+                     ondragleave="if(window.handleNewLinksDragLeave) window.handleNewLinksDragLeave(event)"
+                     ondrop="if(window.handleNewLinksDrop) window.handleNewLinksDrop(event, this)">
+                    <div class="flex items-center justify-between mb-3 px-0.5">
+                        <h3 class="text-xs font-bold uppercase tracking-widest text-zinc-400 flex items-center gap-2">
+                            <i class="fa-solid fa-inbox text-cyan-400"></i> New Links
+                        </h3>
+                        <span id="new-links-count" class="hidden text-[10px] font-mono font-bold bg-cyan-500/20 text-cyan-300 px-1.5 py-0.5 rounded-full border border-cyan-500/30">0</span>
+                    </div>
+                    <div id="new-links-grid" class="grid grid-cols-2 gap-3 min-h-[10.5rem] max-h-[12.5rem] overflow-y-auto custom-scroll p-1 place-items-center content-start">
+                        <div class="col-span-2 flex flex-col items-center justify-center text-center py-6 text-zinc-500">
+                            <i class="fa-regular fa-bookmark text-lg mb-1.5 opacity-60"></i>
+                            <span class="text-[11px] leading-tight">No new links</span>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
 
                 {% if active_page == 'bookmarks' and tag_swarm %}
                 <div id="tag-sidebar-container" class="flex flex-col gap-3 mt-4 transition-opacity duration-500">

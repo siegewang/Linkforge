@@ -196,7 +196,8 @@ html[data-theme]:not([data-theme="classic-dark"]) #top-links-container a:hover {
 }
 
 /* Homepage: Bookmark Groups & Service Tiles */
-html[data-theme]:not([data-theme="classic-dark"]) .group-section {
+html[data-theme]:not([data-theme="classic-dark"]) .group-section,
+html[data-theme]:not([data-theme="classic-dark"]) #new-links-panel {
     background: var(--lf-panel-bg) !important;
     border-color: var(--lf-border) !important;
     border-radius: var(--lf-radius-xl) !important;
@@ -206,12 +207,14 @@ html[data-theme]:not([data-theme="classic-dark"]) .group-section {
     transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
-html[data-theme]:not([data-theme="classic-dark"]) .group-section:hover {
+html[data-theme]:not([data-theme="classic-dark"]) .group-section:hover,
+html[data-theme]:not([data-theme="classic-dark"]) #new-links-panel:hover {
     border-color: var(--lf-accent-border) !important;
     box-shadow: var(--lf-shadow-raised) !important;
 }
 
-html[data-theme]:not([data-theme="classic-dark"]) .group-items-grid a.card-hover {
+html[data-theme]:not([data-theme="classic-dark"]) .group-items-grid a.card-hover,
+html[data-theme]:not([data-theme="classic-dark"]) #new-links-grid a.card-hover {
     background: var(--lf-tile-bg) !important;
     border-color: var(--lf-border) !important;
     border-radius: var(--lf-radius-lg) !important;
@@ -219,7 +222,8 @@ html[data-theme]:not([data-theme="classic-dark"]) .group-items-grid a.card-hover
     transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
-html[data-theme]:not([data-theme="classic-dark"]) .group-items-grid a.card-hover:hover {
+html[data-theme]:not([data-theme="classic-dark"]) .group-items-grid a.card-hover:hover,
+html[data-theme]:not([data-theme="classic-dark"]) #new-links-grid a.card-hover:hover {
     transform: translateY(-2px) scale(1.03);
     border-color: var(--lf-accent-border) !important;
     box-shadow: var(--lf-shadow-raised) !important;

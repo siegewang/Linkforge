@@ -1,8 +1,8 @@
-const CACHE_NAME = 'linkforge-cache-v2.4.12';
+const CACHE_NAME = 'linkforge-cache-v2.4.13';
 const STATIC_ASSETS = [
     '/',
     '/static/manifest.json',
-    '/static/themes/linkforge-themes.css?v=2.4.12',
+    '/static/themes/linkforge-themes.css?v=2.4.13',
     '/static/themes/assets/aurora-bg.svg',
     '/static/themes/assets/dark-spectrum-bg.svg',
     '/static/themes/assets/sunset-glass-bg.svg',

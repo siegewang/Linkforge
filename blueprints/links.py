@@ -1382,30 +1382,24 @@ def pin_page():
             link_desc = ""
             link_tags = ""
         
-        # Add to homepage
+        # Add to homepage "New Links" staging area so the user chooses its category
         conn.execute("""INSERT OR IGNORE INTO homepage_bookmarks (link_id, group_name)
-                        VALUES (?, ?)""", (link_id, "Pinned Extensions"))
+                        VALUES (?, ?)""", (link_id, "__new_links__"))
         conn.commit()
         return link_id, link_title, link_desc, link_tags
 
     try:
         link_id, link_title, link_desc, link_tags = retry_write(_pin)
         
-        # Asynchronously enrich and auto-route pinned link into the user's best matching homepage group
-        def _enrich_and_route():
+        # Asynchronously enrich metadata without auto-routing so the user decides the category
+        def _enrich_only():
             try:
                 run_background_enrichment(link_id, url)
-                conn = get_db()
-                row = conn.execute("SELECT title, description, tags FROM links WHERE id = ?", (link_id,)).fetchone()
-                t = (row[0] if row and row[0] else link_title) or title
-                s = (row[1] if row and row[1] else link_desc) or ""
-                tags_val = (row[2] if row and row[2] else link_tags) or ""
-                auto_route_link_ai(link_id, t, s, tags_val, url)
             except Exception as e:
-                logger.error(f"Pin background route error: {e}")
+                logger.error(f"Pin background enrichment error: {e}")
 
         import threading
-        threading.Thread(target=_enrich_and_route, daemon=True).start()
+        threading.Thread(target=_enrich_only, daemon=True).start()
 
         resp = jsonify({"status": "pinned", "link_id": link_id})
         resp.headers.add("Access-Control-Allow-Origin", "*")

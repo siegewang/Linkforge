@@ -190,6 +190,39 @@
         }
     });
 
+    function renderBookmarkCard(bm) {
+        let hostname = '';
+        try { hostname = new URL(bm.url).hostname; } catch(e) {}
+        const fallbackIcon = hostname ?
+            `https://www.google.com/s2/favicons?domain=${hostname}&sz=128` :
+            'https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/generic.png';
+        const iconSrc = escapeHTML(bm.favicon || fallbackIcon);
+        const safeTitle = escapeHTML(bm.title || bm.url);
+        const safeUrl = escapeHTML(bm.url);
+        const truncTitle = (bm.title || hostname || 'Link').length > 16 ? (bm.title || hostname || 'Link').slice(0, 14) + '...' : (bm.title || hostname || 'Link');
+        return `
+            <div class="flex flex-col items-center group/card relative w-full min-w-0"
+                 draggable="true"
+                 ondragstart="window.handleHomepageDragStart(event, ${bm.hb_id})">
+                <a href="${safeUrl}" target="_blank" onclick="trackLinkClick(${bm.id})"
+                   class="bg-zinc-900/90 hover:bg-zinc-800/90 border border-zinc-800/80 hover:border-amber-500/50 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center card-hover shadow-md transition-all shrink-0">
+                    <img src="${iconSrc}" class="w-8 h-8 sm:w-9 sm:h-9 object-contain pointer-events-none" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(bm.title || hostname || 'Link')}&background=27272a&color=fff&rounded=true&bold=true';">
+                </a>
+                <span class="text-[11px] font-medium mt-1.5 text-zinc-400 truncate w-full text-center cursor-pointer hover:text-cyan-400 transition-colors block"
+                      title="Click to edit: ${safeTitle}"
+                      onclick="window.openEditLinkModal(${bm.id})">
+                    ${escapeHTML(truncTitle)}
+                </span>
+                <button onclick="event.stopPropagation(); window.openEditLinkModal(${bm.id})" class="absolute -top-1 -left-1 w-5 h-5 bg-zinc-800 hover:bg-amber-600 border border-zinc-700 hover:border-amber-500 rounded-full text-zinc-400 hover:text-black text-[9px] flex items-center justify-center transition-all opacity-0 pointer-events-none group-hover/card:opacity-100 group-hover/card:pointer-events-auto shadow-md" title="Edit link">
+                    <i class="fa-solid fa-pen text-[8px]"></i>
+                </button>
+                <button onclick="removeFromHomepage(${bm.hb_id})" class="absolute -top-1 -right-1 w-5 h-5 bg-zinc-800 hover:bg-rose-600 border border-zinc-700 hover:border-rose-500 rounded-full text-zinc-500 hover:text-white text-[9px] flex items-center justify-center transition-all opacity-0 pointer-events-none group-hover/card:opacity-100 group-hover/card:pointer-events-auto" title="Remove from homepage">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        `;
+    }
+
     function renderGroupSection(gObj) {
         const group = gObj.name;
         const bms = gObj.bookmarks || [];
@@ -216,41 +249,54 @@
                     : ''}
             </div>
             <div class="group-items-grid">
-                ${bms.map(bm => {
-                    let hostname = '';
-                    try { hostname = new URL(bm.url).hostname; } catch(e) {}
-                    const fallbackIcon = hostname ? 
-                        `https://www.google.com/s2/favicons?domain=${hostname}&sz=128` : 
-                        'https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/generic.png';
-                    const iconSrc = escapeHTML(bm.favicon || fallbackIcon);
-                    const safeTitle = escapeHTML(bm.title || bm.url);
-                    const safeUrl = escapeHTML(bm.url);
-                    const truncTitle = (bm.title || hostname || 'Link').length > 16 ? (bm.title || hostname || 'Link').slice(0, 14) + '...' : (bm.title || hostname || 'Link');
-                    return `
-                        <div class="flex flex-col items-center group/card relative w-full min-w-0"
-                             draggable="true" 
-                             ondragstart="window.handleHomepageDragStart(event, ${bm.hb_id})">
-                            <a href="${safeUrl}" target="_blank" onclick="trackLinkClick(${bm.id})"
-                               class="bg-zinc-900/90 hover:bg-zinc-800/90 border border-zinc-800/80 hover:border-amber-500/50 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center card-hover shadow-md transition-all shrink-0">
-                                <img src="${iconSrc}" class="w-8 h-8 sm:w-9 sm:h-9 object-contain" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(bm.title || hostname || 'Link')}&background=27272a&color=fff&rounded=true&bold=true';">
-                            </a>
-                            <span class="text-[11px] font-medium mt-1.5 text-zinc-400 truncate w-full text-center cursor-pointer hover:text-cyan-400 transition-colors block" 
-                                  title="Click to edit: ${safeTitle}" 
-                                  onclick="window.openEditLinkModal(${bm.id})">
-                                ${escapeHTML(truncTitle)}
-                            </span>
-                            <button onclick="event.stopPropagation(); window.openEditLinkModal(${bm.id})" class="absolute -top-1 -left-1 w-5 h-5 bg-zinc-800 hover:bg-amber-600 border border-zinc-700 hover:border-amber-500 rounded-full text-zinc-400 hover:text-black text-[9px] flex items-center justify-center transition-all opacity-0 pointer-events-none group-hover/card:opacity-100 group-hover/card:pointer-events-auto shadow-md" title="Edit link">
-                                <i class="fa-solid fa-pen text-[8px]"></i>
-                            </button>
-                            <button onclick="removeFromHomepage(${bm.hb_id})" class="absolute -top-1 -right-1 w-5 h-5 bg-zinc-800 hover:bg-rose-600 border border-zinc-700 hover:border-rose-500 rounded-full text-zinc-500 hover:text-white text-[9px] flex items-center justify-center transition-all opacity-0 pointer-events-none group-hover/card:opacity-100 group-hover/card:pointer-events-auto" title="Remove from homepage">
-                                <i class="fa-solid fa-xmark"></i>
-                            </button>
-                        </div>
-                    `;
-                }).join('')}
+                ${bms.map(bm => renderBookmarkCard(bm)).join('')}
             </div>
         </div>
         `;
+    }
+
+    let lastNewLinksDataStr = '';
+    async function loadNewLinks(forceRerender = false) {
+        if (draggedGroupName || draggedHbId) return;
+        const grid = document.getElementById('new-links-grid');
+        const countBadge = document.getElementById('new-links-count');
+        if (!grid) return;
+
+        try {
+            const res = await fetch('/api/homepage-new-links', { cache: 'no-store' });
+            if (!res.ok) return;
+            const items = await res.json();
+            const currentStr = JSON.stringify(items);
+
+            if (!window.homepageBookmarksMap) window.homepageBookmarksMap = {};
+            items.forEach(bm => { window.homepageBookmarksMap[bm.id] = bm; });
+
+            if (!forceRerender && currentStr === lastNewLinksDataStr) return;
+            lastNewLinksDataStr = currentStr;
+
+            if (countBadge) {
+                if (items.length > 0) {
+                    countBadge.textContent = items.length;
+                    countBadge.classList.remove('hidden');
+                } else {
+                    countBadge.classList.add('hidden');
+                }
+            }
+
+            if (items.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-2 flex flex-col items-center justify-center text-center py-6 text-zinc-500">
+                        <i class="fa-regular fa-bookmark text-lg mb-1.5 opacity-60"></i>
+                        <span class="text-[11px] leading-tight">No new links</span>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = items.map(bm => renderBookmarkCard(bm)).join('');
+        } catch (err) {
+            console.error("Failed to load New Links:", err);
+        }
     }
 
     async function loadHomepageBookmarks(forceRerender = false) {
@@ -337,6 +383,7 @@
         try {
             await fetch(`/api/homepage-bookmarks/${hbId}`, { method: 'DELETE' });
             loadHomepageBookmarks(true);
+            loadNewLinks(true);
         } catch(e) { console.error('Failed to remove:', e); }
     }
 
@@ -482,9 +529,49 @@
                         body: JSON.stringify({ group: targetGroup })
                     });
                     loadHomepageBookmarks(true);
+                    loadNewLinks(true);
                 } catch(e) { console.error('Failed to move bookmark:', e); }
             }
             draggedHbId = null;
+        }
+    };
+
+    window.handleNewLinksDragEnter = function(ev) {
+        const panel = document.getElementById('new-links-panel');
+        if (panel && draggedHbId) {
+            panel.classList.add('border-cyan-400', 'ring-2', 'ring-cyan-500/40');
+        }
+    };
+
+    window.handleNewLinksDragLeave = function(ev) {
+        const panel = document.getElementById('new-links-panel');
+        if (panel && !panel.contains(ev.relatedTarget)) {
+            panel.classList.remove('border-cyan-400', 'ring-2', 'ring-cyan-500/40');
+        }
+    };
+
+    window.handleNewLinksDrop = async function(ev, panelEl) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (panelEl) {
+            panelEl.classList.remove('border-cyan-400', 'ring-2', 'ring-cyan-500/40');
+        }
+        const rawData = ev.dataTransfer.getData("text/plain") || "";
+        if (rawData.startsWith("bookmark:") || draggedHbId) {
+            const hbIdToMove = draggedHbId || rawData.replace("bookmark:", "");
+            try {
+                await fetch(`/api/homepage-bookmarks/${hbIdToMove}/move`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ group: '__new_links__' })
+                });
+                draggedHbId = null;
+                loadHomepageBookmarks(true);
+                loadNewLinks(true);
+            } catch(e) {
+                console.error('Failed to move bookmark to New Links:', e);
+                draggedHbId = null;
+            }
         }
     };
     
@@ -586,6 +673,7 @@
             }
             closeEditLinkModal();
             loadHomepageBookmarks(true);
+            loadNewLinks(true);
         } catch(e) { 
             console.error('Failed to update link:', e); 
             alert('Error updating link: ' + (e.message || e));
@@ -616,18 +704,21 @@
     
     loadTopLinks();
     loadHomepageBookmarks();
+    loadNewLinks();
     loadAgenda();
 
     // Auto-refresh when user switches back to LinkForge tab/window
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
             loadHomepageBookmarks();
+            loadNewLinks();
             loadTopLinks();
         }
     });
 
     window.addEventListener('focus', () => {
         loadHomepageBookmarks();
+        loadNewLinks();
         loadTopLinks();
     });
 
@@ -635,6 +726,7 @@
     setInterval(() => {
         if (document.visibilityState === 'visible' && !draggedGroupName && !draggedHbId) {
             loadHomepageBookmarks();
+            loadNewLinks();
         }
     }, 3500);
 </script>
